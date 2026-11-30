@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Admin Panel | Soniya Dhull Portfolio</title>
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Outfit:wght@400;500;600;700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="admin.css?v=3" />
+</head>
+<body>
+
+<!-- ============ LOGIN SCREEN ============ -->
+<div class="login-screen" id="loginScreen" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+  <div class="login-card">
+    <div class="login-header">
+      <span class="login-mark">SD</span>
+      <h1 id="loginTitle">Admin Panel</h1>
+      <p class="login-sub">Sign in to manage your portfolio</p>
+    </div>
+    <form class="login-form" id="loginForm" novalidate>
+      <div class="form-group">
+        <label for="loginEmail">Email</label>
+        <input type="email" id="loginEmail" name="email" autocomplete="email" required placeholder="your@email.com" />
+      </div>
+      <div class="form-group">
+        <label for="loginPassword">Password</label>
+        <input type="password" id="loginPassword" name="password" autocomplete="current-password" required placeholder="••••••••" />
+      </div>
+      <button type="submit" class="btn btn--solid btn--full" id="loginBtn">
+        <span class="btn-text">Sign In</span>
+        <span class="btn-loader" aria-hidden="true"></span>
+      </button>
+      <p class="login-error" id="loginError" role="alert" aria-live="polite"></p>
+    </form>
+  </div>
+</div>
+
+<!-- ============ ADMIN APP (hidden until authenticated) ============ -->
+<div class="admin-app" id="adminApp" hidden>
+
+  <!-- Top Bar -->
+  <header class="admin-topbar">
+    <button class="hamburger" id="hamburger" aria-label="Toggle sidebar" aria-expanded="false">
+      <span></span><span></span>
+    </button>
+    <div class="topbar-title">Soniya Dhull — Admin</div>
+    <div class="topbar-actions">
+      <a href="index.html" target="_blank" class="btn btn--outline" id="viewSiteBtn">View Website</a>
+      <button type="button" class="btn btn--ghost" id="logoutBtn">Logout</button>
+    </div>
+  </header>
+
+  <div class="admin-layout">
+    <!-- Sidebar -->
+    <aside class="admin-sidebar" id="sidebar" aria-label="Admin navigation">
+      <div class="sidebar-brand">
+        <span class="brand-avatar">SD<span class="brand-dot"></span></span>
+        <div class="brand-info">
+          <b>Soniya Dhull</b>
+          <small>Portfolio Admin</small>
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <ul>
+          <li><a href="#dashboard" class="nav-item active" data-section="dashboard"><svg class="ic"><use href="#i-monitor"/></svg> Dashboard</a></li>
+          <li><a href="#hero-nav" class="nav-item" data-section="hero-nav"><svg class="ic"><use href="#i-compass"/></svg> Hero & Navigation</a></li>
+          <li><a href="#about" class="nav-item" data-section="about"><svg class="ic"><use href="#i-chat"/></svg> About</a></li>
+          <li><a href="#skills" class="nav-item" data-section="skills"><svg class="ic"><use href="#i-skills"/></svg> Skills</a></li>
+          <li><a href="#tools" class="nav-item" data-section="tools"><svg class="ic"><use href="#i-tools"/></svg> AI & Digital Tools</a></li>
+          <li><a href="#projects" class="nav-item" data-section="projects"><svg class="ic"><use href="#i-projects"/></svg> Projects</a></li>
+          <li><a href="#education" class="nav-item" data-section="education"><svg class="ic"><use href="#i-grad"/></svg> Education</a></li>
+          <li><a href="#faqs" class="nav-item" data-section="faqs"><svg class="ic"><use href="#i-share"/></svg> FAQ</a></li>
+          <li><a href="#contact-footer" class="nav-item" data-section="contact-footer"><svg class="ic"><use href="#i-mail"/></svg> Contact & Footer</a></li>
+          <li><a href="#messages" class="nav-item" data-section="messages"><svg class="ic"><use href="#i-messages"/></svg> Messages</a></li>
+        </ul>
+      </nav>
+      <div class="sidebar-footer">
+        <small>Portfolio Admin v1.0</small>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="admin-main" id="adminMain" role="main">
+
+      <!-- Section: Dashboard -->
+      <section class="admin-section" id="dashboard" aria-labelledby="dashboardTitle">
+        <header class="section-header">
+          <div class="dash-logo">
+            <span class="dash-logo__mark">SD</span>
+            <h2 id="dashboardTitle">Dashboard</h2>
+          </div>
+        </header>
+        <div class="stats-grid">
+          <article class="stat-card">
+            <svg class="stat-icon"><use href="#i-projects"/></svg>
+            <div class="stat-info">
+              <span class="stat-value" id="statProjects">—</span>
+              <span class="stat-label">Projects</span>
+            </div>
+          </article>
+          <article class="stat-card">
+            <svg class="stat-icon"><use href="#i-messages"/></svg>
+            <div class="stat-info">
+              <span class="stat-value" id="statMessages">—</span>
+              <span class="stat-label">Total Messages</span>
+            </div>
+          </article>
+          <article class="stat-card">
+            <svg class="stat-icon"><use href="#i-mail-unread"/></svg>
+            <div class="stat-info">
+              <span class="stat-value" id="statUnread">—</span>
+              <span class="stat-label">Unread Messages</span>
+            </div>
+          </article>
+          <article class="stat-card">
+            <svg class="stat-icon"><use href="#i-skills"/></svg>
+            <div class="stat-info">
+              <span class="stat-value" id="statSkills">—</span>
+              <span class="stat-label">Skills</span>
+            </div>
+          </article>
+          <article class="stat-card">
+            <svg class="stat-icon"><use href="#i-tools"/></svg>
+            <div class="stat-info">
+              <span class="stat-value" id="statTools">—</span>
+              <span class="stat-label">Tools</span>
+            </div>
+          </article>
+          <article class="stat-card">
+            <svg class="stat-icon"><use href="#i-grad"/></svg>
+            <div class="stat-info">
+              <span class="stat-value" id="statEducation">—</span>
+              <span class="stat-label">Education</span>
+            </div>
+          </article>
+        </div>
+        <div class="dash-note">
+          <svg class="ic"><use href="#i-bulb"/></svg>
+          <p><b>Projects rule:</b> the first <b>3</b> visible projects appear on the homepage — everything after that is hidden behind the <b>See More</b> button. The footer year updates automatically every year.</p>
+        </div>
+        <div class="quick-links">
+          <h3>Quick Actions</h3>
+          <div class="quick-grid">
+            <a href="#hero-nav" class="quick-btn" data-section="hero-nav"><svg class="ic"><use href="#i-compass"/></svg> Edit Hero</a>
+            <a href="#about" class="quick-btn" data-section="about"><svg class="ic"><use href="#i-chat"/></svg> Edit About</a>
+            <a href="#projects" class="quick-btn" data-section="projects"><svg class="ic"><use href="#i-projects"/></svg> Manage Projects</a>
+            <a href="#skills" class="quick-btn" data-section="skills"><svg class="ic"><use href="#i-skills"/></svg> Edit Skills</a>
+            <a href="#tools" class="quick-btn" data-section="tools"><svg class="ic"><use href="#i-tools"/></svg> Edit Tools</a>
+            <a href="#education" class="quick-btn" data-section="education"><svg class="ic"><use href="#i-grad"/></svg> Edit Education</a>
+            <a href="#contact-footer" class="quick-btn" data-section="contact-footer"><svg class="ic"><use href="#i-mail"/></svg> Contact & Footer</a>
+            <a href="#messages" class="quick-btn" data-section="messages"><svg class="ic"><use href="#i-messages"/></svg> Check Messages</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section: Hero & Navigation -->
+      <section class="admin-section" id="hero-nav" aria-labelledby="heroNavTitle" hidden>
+        <header class="section-header">
+          <h2 id="heroNavTitle">Hero & Navigation</h2>
+        </header>
+
+        <div class="admin-tabs">
+          <button class="tab-btn active" data-tab="hero">Hero Content</button>
+          <button class="tab-btn" data-tab="hero-photo">Hero Photo</button>
+          <button class="tab-btn" data-tab="nav">Navbar Links</button>
+        </div>
+
+        <!-- Hero Content Tab -->
+        <div class="tab-panel active" id="tab-hero">
+          <form class="admin-form" id="heroForm" novalidate>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="heroIam">"I am" line</label>
+                <input type="text" id="heroIam" name="iam" required maxlength="30" />
+              </div>
+              <div class="form-group">
+                <label for="heroFirstName">First Name</label>
+                <input type="text" id="heroFirstName" name="firstName" required maxlength="40" />
+              </div>
+              <div class="form-group">
+                <label for="heroLastName">Last Name</label>
+                <input type="text" id="heroLastName" name="lastName" required maxlength="40" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="heroHeadline">Headline</label>
+              <input type="text" id="heroHeadline" name="headline" required maxlength="120" />
+            </div>
+            <div class="form-group">
+              <label>Rotating "I love..." Phrases</label>
+              <div class="list-editor" id="rotatingPhrasesEditor">
+                <template id="phraseItemTemplate">
+                  <div class="list-item">
+                    <input type="text" name="phrase" placeholder="e.g., exploring AI tools" maxlength="60" required />
+                    <button type="button" class="btn btn--icon btn--danger" aria-label="Remove phrase"><svg class="ic"><use href="#i-up"/></svg></button>
+                  </div>
+                </template>
+                <div class="list-items"></div>
+                <button type="button" class="btn btn--outline btn--sm" id="addPhraseBtn">+ Add Phrase</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="heroIntro">Intro Paragraph</label>
+              <textarea id="heroIntro" name="intro" rows="3" required maxlength="500"></textarea>
+            </div>
+            <div class="form-group">
+              <label for="heroQuote">Quote</label>
+              <textarea id="heroQuote" name="quote" rows="2" maxlength="200"></textarea>
+            </div>
+            <div class="form-group">
+              <label>Hero Button (Link)</label>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="heroCtaText">Button Text</label>
+                  <input type="text" id="heroCtaText" name="ctaText" maxlength="40" placeholder="e.g., View My Projects" />
+                </div>
+                <div class="form-group">
+                  <label for="heroCtaUrl">Button Link</label>
+                  <input type="text" id="heroCtaUrl" name="ctaUrl" maxlength="300" placeholder="#projects or https://..." />
+                </div>
+              </div>
+              <p class="form-hint">Use <code>#projects</code>, <code>#contact</code> etc. for page links, or a full https:// URL. Leave the link empty to hide the button.</p>
+            </div>
+            <div class="form-group">
+              <label>Side Card Items (Course + Subtitle)</label>
+              <div class="list-editor" id="sideCardsEditor">
+                <template id="sideCardItemTemplate">
+                  <div class="list-item list-item--double">
+                    <div class="form-group">
+                      <label>Title</label>
+                      <input type="text" name="title" placeholder="e.g., BA, 2nd Year" maxlength="60" required />
+                    </div>
+                    <div class="form-group">
+                      <label>Subtitle</label>
+                      <input type="text" name="subtitle" placeholder="e.g., Pursuing" maxlength="60" required />
+                    </div>
+                    <div class="form-group">
+                      <label>Icon</label>
+                      <select name="icon">
+                        <option value="i-grad">Graduation Cap</option>
+                        <option value="i-sparkles">Sparkles</option>
+                        <option value="i-target">Target</option>
+                        <option value="i-bulb">Lightbulb</option>
+                        <option value="i-code">Code</option>
+                        <option value="i-gamepad">Gamepad</option>
+                        <option value="i-film">Film</option>
+                        <option value="i-layers">Layers</option>
+                        <option value="i-compass">Compass</option>
+                      </select>
+                    </div>
+                    <button type="button" class="btn btn--icon btn--danger" aria-label="Remove side card"><svg class="ic"><use href="#i-up"/></svg></button>
+                  </div>
+                </template>
+                <div class="list-items"></div>
+                <button type="button" class="btn btn--outline btn--sm" id="addSideCardBtn">+ Add Side Card</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Skills Marquee Words</label>
+              <div class="list-editor" id="marqueeWordsEditor">
+                <template id="marqueeWordTemplate">
+                  <div class="list-item">
+                    <input type="text" name="word" placeholder="e.g., Digital Marketing" maxlength="30" required />
+                    <button type="button" class="btn btn--icon btn--danger" aria-label="Remove word"><svg class="ic"><use href="#i-up"/></svg></button>
+                  </div>
+                </template>
+                <div class="list-items"></div>
+                <button type="button" class="btn btn--outline btn--sm" id="addMarqueeWordBtn">+ Add Word</button>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn--solid">Save Hero Content</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Hero Photo Tab -->
+        <div class="tab-panel" id="tab-hero-photo">
+          <form class="admin-form" id="heroPhotoForm" novalidate>
+            <div class="form-group">
+              <label>Current Hero Photo</label>
+              <div class="image-preview" id="heroPhotoPreview">
+                <img id="heroPhotoImg" src="" alt="Hero photo preview" />
+                <p class="preview-empty">No photo uploaded</p>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="heroPhotoInput">Upload New Photo (max 1600px, auto-resized)</label>
+              <input type="file" id="heroPhotoInput" name="heroPhoto" accept="image/*" />
+              <p class="form-hint">Recommended: square aspect ratio. Max 2MB. Will be resized to 1600px max dimension.</p>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn--solid" id="uploadHeroPhotoBtn">Upload & Replace</button>
+              <button type="button" class="btn btn--danger" id="removeHeroPhotoBtn">Remove Photo</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Navbar Links Tab -->
+        <div class="tab-panel" id="tab-nav">
+          <form class="admin-form" id="navForm" novalidate>
+            <div class="list-editor" id="navLinksEditor">
+              <template id="navLinkTemplate">
+                <div class="list-item list-item--nav">
+                  <div class="form-group form-group--sm">
+                    <label>Label</label>
+                    <input type="text" name="label" placeholder="Home" maxlength="30" required />
+                  </div>
+                  <div class="form-group form-group--sm">
+                    <label>Href</label>
+                    <input type="text" name="href" placeholder="#home or https://..." maxlength="200" required />
+                  </div>
+                  <div class="form-group form-group--sm">
+                    <label>Visible</label>
+                    <select name="visible">
+                      <option value="true">Yes</option>
+                      <option value="false">No</option>
+                    </select>
+                  </div>
+                  <div class="nav-actions">
+                    <button type="button" class="btn btn--icon btn--move-up" aria-label="Move up" title="Move up"><svg class="ic"><use href="#i-up"/></svg></button>
+                    <button type="button" class="btn btn--icon btn--move-down" aria-label="Move down" title="Move down"><svg class="ic"><use href="#i-up" style="transform: rotate(180deg);"/></svg></button>
+                    <button type="button" class="btn btn--icon btn--danger" aria-label="Delete link"><svg class="ic"><use href="#i-up"/></svg></button>
+                  </div>
+                </div>
+              </template>
+              <div class="list-items"></div>
+              <button type="button" class="btn btn--outline btn--sm" id="addNavLinkBtn">+ Add Nav Link</button>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn--solid">Save Navigation</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Section: About -->
+      <section class="admin-section" id="about" aria-labelledby="aboutTitle" hidden>
+        <header class="section-header">
+          <h2 id="aboutTitle">About Me</h2>
+        </header>
+
+        <div class="admin-tabs">
+          <button class="tab-btn active" data-tab="about-content">Content</button>
+          <button class="tab-btn" data-tab="about-photo">Photo</button>
+        </div>
+
+        <div class="tab-panel active" id="tab-about-content">
+          <form class="admin-form" id="aboutForm" novalidate>
+            <div class="form-group">
+              <label for="aboutHeading">Section Heading</label>
+              <input type="text" id="aboutHeading" name="heading" required maxlength="60" />
+            </div>
+            <div class="form-group">
+              <label>Rotating Words (after "I'm a")</label>
+              <div class="list-editor" id="aboutRotatingEditor">
+                <template id="aboutRotatingTemplate">
+                  <div class="list-item">
+                    <input type="text" name="word" placeholder="e.g., learner" maxlength="30" required />
+                    <button type="button" class="btn btn--icon btn--danger" aria-label="Remove word"><svg class="ic"><use href="#i-up"/></svg></button>
+                  </div>
+                </template>
+                <div class="list-items"></div>
+                <button type="button" class="btn btn--outline btn--sm" id="addAboutRotatingBtn">+ Add Word</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="aboutPara1">Paragraph 1</label>
+              <textarea id="aboutPara1" name="para1" rows="3" required maxlength="500"></textarea>
+            </div>
+            <div class="form-group">
+              <label for="aboutPara2">Paragraph 2</label>
+              <textarea id="aboutPara2" name="para2" rows="3" maxlength="500"></textarea>
+            </div>
+            <div class="form-group">
+              <label>Tag Chips</label>
+              <div class="list-editor" id="aboutTagsEditor">
+                <template id="aboutTagTemplate">
+                  <div class="list-item">
+                    <input type="text" name="tag" placeholder="e.g., BA 2nd Year" maxlength="30" required />
+                    <button type="button" class="btn btn--icon btn--danger" aria-label="Remove tag"><svg class="ic"><use href="#i-up"/></svg></button>
+                  </div>
+                </template>
+                <div class="list-items"></div>
+                <button type="button" class="btn btn--outline btn--sm" id="addAboutTagBtn">+ Add Tag</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="aboutScript">Script Line</label>
+              <input type="text" id="aboutScript" name="script" maxlength="100" />
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn--solid">Save About Content</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="tab-panel" id="tab-about-photo">
+          <form class="admin-form" id="aboutPhotoForm" novalidate>
+            <div class="form-group">
+              <label>Current About Photo</label>
+              <div class="image-preview" id="aboutPhotoPreview">
+                <img id="aboutPhotoImg" src="" alt="About photo preview" />
+                <p class="preview-empty">No photo uploaded</p>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="aboutPhotoInput">Upload New Photo (max 1600px, auto-resized)</label>
+              <input type="file" id="aboutPhotoInput" name="aboutPhoto" accept="image/*" />
+              <p class="form-hint">Recommended: square aspect ratio. Max 2MB. Will be resized to 1600px max dimension.</p>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn--solid" id="uploadAboutPhotoBtn">Upload & Replace</button>
+              <button type="button" class="btn btn--danger" id="removeAboutPhotoBtn">Remove Photo</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Section: Skills -->
+      <section class="admin-section" id="skills" aria-labelledby="skillsTitle" hidden>
+        <header class="section-header">
+          <h2 id="skillsTitle">Skills</h2>
+        </header>
+        <form class="admin-form" id="skillsForm" novalidate>
+          <div class="list-editor" id="skillsEditor">
+            <template id="skillTemplate">
+              <div class="list-item list-item--skill">
+                <div class="form-group">
+                  <label>Skill Name</label>
+                  <div class="skill-name-with-icon">
+                    <input type="text" name="name" placeholder="e.g., Digital Marketing" maxlength="50" required />
+                    <span class="skill-icon-preview" aria-hidden="true"></span>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>Icon</label>
+                  <select name="icon">
+                    <option value="i-megaphone">Megaphone</option>
+                    <option value="i-search">Search</option>
+                    <option value="i-share">Share</option>
+                    <option value="i-pen">Pen</option>
+                    <option value="i-terminal">Terminal</option>
+                    <option value="i-cpu">CPU</option>
+                    <option value="i-code">Code</option>
+                    <option value="i-gamepad">Gamepad</option>
+                    <option value="i-layers">Layers</option>
+                    <option value="i-film">Film</option>
+                    <option value="i-bulb">Bulb</option>
+                  </select>
+                </div>
+                <div class="form-group form-group--sm">
+                  <label>Visible</label>
+                  <select name="visible">
+                    <option value="true">Yes</option>
+                    <option value="false">No</option>
+                  </select>
+                </div>
+                <div class="list-actions">
+                  <button type="button" class="btn btn--icon btn--move-up" aria-label="Move up"><svg class="ic"><use href="#i-up"/></svg></button>
+                  <button type="button" class="btn btn--icon btn--move-down" aria-label="Move down"><svg class="ic"><use href="#i-up" style="transform: rotate(180deg);"/></svg></button>
+                  <button type="button" class="btn btn--icon btn--danger" aria-label="Delete skill"><svg class="ic"><use href="#i-up"/></svg></button>
+                </div>
+              </div>
+            </template>
+            <div class="list-items"></div>
+            <button type="button" class="btn btn--outline btn--sm" id="addSkillBtn">+ Add Skill</button>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn--solid">Save Skills</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Section: AI & Digital Tools -->
+      <section class="admin-section" id="tools" aria-labelledby="toolsTitle" hidden>
+        <header class="section-header">
+          <h2 id="toolsTitle">AI & Digital Tools</h2>
+        </header>
+        <form class="admin-form" id="toolsForm" novalidate>
+          <div class="list-editor" id="toolsEditor">
+            <template id="toolTemplate">
+              <div class="list-item list-item--tool">
+                <div class="form-group">
+                  <label>Tool Name</label>
+                  <input type="text" name="name" placeholder="e.g., ChatGPT" maxlength="50" required />
+                </div>
+                <div class="form-group">
+                  <label>Subtitle</label>
+                  <input type="text" name="subtitle" placeholder="e.g., AI Chat" maxlength="50" />
+                </div>
+                <div class="form-group">
+                  <label>Logo</label>
+                  <div class="tool-logo-input">
+                    <input type="file" name="logoFile" accept="image/*" class="logo-file" />
+                    <span class="logo-or">or</span>
+                    <input type="url" name="logoUrl" placeholder="https://example.com/logo.png" class="logo-url" maxlength="500" />
+                    <p class="form-hint">Upload a file (auto-resized to 1600px) OR provide a URL. SVG/PNG/JPG supported.</p>
+                  </div>
+                </div>
+                <div class="form-group form-group--sm">
+                  <label>Visible</label>
+                  <select name="visible">
+                    <option value="true">Yes</option>
+                    <option value="false">No</option>
+                  </select>
+                </div>
+                <div class="list-actions">
+                  <button type="button" class="btn btn--icon btn--move-up" aria-label="Move up"><svg class="ic"><use href="#i-up"/></svg></button>
+                  <button type="button" class="btn btn--icon btn--move-down" aria-label="Move down"><svg class="ic"><use href="#i-up" style="transform: rotate(180deg);"/></svg></button>
+                  <button type="button" class="btn btn--icon btn--danger" aria-label="Delete tool"><svg class="ic"><use href="#i-up"/></svg></button>
+                </div>
+              </div>
+            </template>
+            <div class="list-items"></div>
+            <button type="button" class="btn btn--outline btn--sm" id="addToolBtn">+ Add Tool</button>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn--solid">Save Tools</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Section: Projects -->
+      <section class="admin-section" id="projects" aria-labelledby="projectsTitle" hidden>
+        <header class="section-header">
+          <h2 id="projectsTitle">Projects</h2>
+        </header>
+        <div class="dash-note dash-note--muted">
+          <svg class="ic"><use href="#i-bulb"/></svg>
+          <p>The first <b>3 visible</b> projects are shown on the homepage. Projects after that stay hidden until the visitor clicks <b>See More</b>. Use the arrows to change the order.</p>
+        </div>
+        <form class="admin-form" id="projectsForm" novalidate>
+          <div class="list-editor" id="projectsEditor">
+            <template id="projectTemplate">
+              <div class="list-item list-item--project">
+                <details class="project-details" open>
+                  <summary class="project-summary">
+                    <span class="project-title-field">New Project</span>
+                    <span class="project-visibility"><label><input type="checkbox" name="visible" checked /> Visible</label></span>
+                  </summary>
+                  <div class="project-fields">
+                    <div class="form-row">
+                      <div class="form-group">
+                        <label for="">Title</label>
+                        <input type="text" name="title" placeholder="Project Title" maxlength="80" required />
+                      </div>
+                      <div class="form-group">
+                        <label for="">Tag</label>
+                        <input type="text" name="tag" placeholder="e.g., Game Development Project" maxlength="60" />
+                      </div>
+                    </div>
+                    <div class="form-group">
+                      <label for="">Description</label>
+                      <textarea name="description" rows="2" maxlength="300" required></textarea>
+                    </div>
+                    <div class="form-row">
+                      <div class="form-group">
+                        <label for="">Live Demo URL</label>
+                        <input type="url" name="liveUrl" placeholder="https://..." maxlength="500" />
+                      </div>
+                      <div class="form-group">
+                        <label for="">View Project URL</label>
+                        <input type="url" name="viewUrl" placeholder="https://... (optional)" maxlength="500" />
+                      </div>
+                    </div>
+                    <div class="form-group">
+                      <label>Screenshot</label>
+                      <div class="image-upload">
+                        <input type="file" name="imageFile" accept="image/*" class="image-file" />
+                        <div class="image-preview-small" data-preview></div>
+                        <p class="form-hint">Upload screenshot (auto-resized to 1600px max). Stored in Supabase Storage.</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="list-actions">
+                    <button type="button" class="btn btn--icon btn--move-up" aria-label="Move up"><svg class="ic"><use href="#i-up"/></svg></button>
+                    <button type="button" class="btn btn--icon btn--move-down" aria-label="Move down"><svg class="ic"><use href="#i-up" style="transform: rotate(180deg);"/></svg></button>
+                    <button type="button" class="btn btn--icon btn--danger" aria-label="Delete project"><svg class="ic"><use href="#i-up"/></svg></button>
+                  </div>
+                </details>
+              </div>
+            </template>
+            <div class="list-items"></div>
+            <button type="button" class="btn btn--outline btn--sm" id="addProjectBtn">+ Add Project</button>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn--solid">Save Projects</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Section: Education -->
+      <section class="admin-section" id="education" aria-labelledby="educationTitle" hidden>
+        <header class="section-header">
+          <h2 id="educationTitle">Education</h2>
+        </header>
+        <form class="admin-form" id="educationForm" novalidate>
+          <div class="list-editor" id="educationEditor">
+            <template id="educationTemplate">
+              <div class="list-item list-item--education">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Title</label>
+                    <div class="skill-name-with-icon">
+                      <input type="text" name="title" placeholder="e.g., BA, 2nd Year" maxlength="80" required />
+                      <span class="edu-icon-preview" aria-hidden="true"><svg class="ic"><use href="#i-grad" /></svg></span>
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label>Status</label>
+                    <input type="text" name="status" placeholder="e.g., Pursuing" maxlength="40" />
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Institute / College</label>
+                    <input type="text" name="place" placeholder="e.g., IGNOU" maxlength="80" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>Description</label>
+                  <textarea name="description" rows="2" maxlength="300"></textarea>
+                </div>
+                <div class="form-group form-group--sm">
+                  <label>Visible</label>
+                  <select name="visible">
+                    <option value="true">Yes</option>
+                    <option value="false">No</option>
+                  </select>
+                </div>
+                <div class="list-actions">
+                  <button type="button" class="btn btn--icon btn--move-up" aria-label="Move up"><svg class="ic"><use href="#i-up"/></svg></button>
+                  <button type="button" class="btn btn--icon btn--move-down" aria-label="Move down"><svg class="ic"><use href="#i-up" style="transform: rotate(180deg);"/></svg></button>
+                  <button type="button" class="btn btn--icon btn--danger" aria-label="Delete education"><svg class="ic"><use href="#i-up"/></svg></button>
+                </div>
+              </div>
+            </template>
+            <div class="list-items"></div>
+            <button type="button" class="btn btn--outline btn--sm" id="addEducationBtn">+ Add Education</button>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn--solid">Save Education</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Section: FAQ -->
+      <section class="admin-section" id="faqs" aria-labelledby="faqsTitle" hidden>
+        <header class="section-header">
+          <h2 id="faqsTitle">FAQ</h2>
+        </header>
+        <form class="admin-form" id="faqsForm" novalidate>
+          <div class="list-editor" id="faqsEditor">
+            <template id="faqTemplate">
+              <div class="list-item list-item--faq">
+                <details class="faq-details" open>
+                  <summary class="faq-summary">
+                    <span class="faq-question-field">New Question</span>
+                    <span class="faq-visibility"><label><input type="checkbox" name="visible" checked /> Visible</label></span>
+                  </summary>
+                  <div class="faq-fields">
+                    <div class="form-group">
+                      <label>Question</label>
+                      <input type="text" name="question" placeholder="What is your question?" maxlength="200" required />
+                    </div>
+                    <div class="form-group">
+                      <label>Answer (HTML allowed for links)</label>
+                      <textarea name="answer" rows="3" maxlength="1000" required></textarea>
+                      <p class="form-hint">You can use <a href="#section">link</a> or <b>bold</b>. Only http/https/mailto/# links allowed.</p>
+                    </div>
+                  </div>
+                  <div class="list-actions">
+                    <button type="button" class="btn btn--icon btn--move-up" aria-label="Move up"><svg class="ic"><use href="#i-up"/></svg></button>
+                    <button type="button" class="btn btn--icon btn--move-down" aria-label="Move down"><svg class="ic"><use href="#i-up" style="transform: rotate(180deg);"/></svg></button>
+                    <button type="button" class="btn btn--icon btn--danger" aria-label="Delete FAQ"><svg class="ic"><use href="#i-up"/></svg></button>
+                  </div>
+                </details>
+              </div>
+            </template>
+            <div class="list-items"></div>
+            <button type="button" class="btn btn--outline btn--sm" id="addFaqBtn">+ Add FAQ</button>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn--solid">Save FAQs</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Section: Contact & Footer -->
+      <section class="admin-section" id="contact-footer" aria-labelledby="contactFooterTitle" hidden>
+        <header class="section-header">
+          <h2 id="contactFooterTitle">Contact & Footer</h2>
+        </header>
+
+        <div class="admin-tabs">
+          <button class="tab-btn active" data-tab="contact">Contact Info</button>
+          <button class="tab-btn" data-tab="footer">Footer</button>
+        </div>
+
+        <div class="tab-panel active" id="tab-contact">
+          <form class="admin-form" id="contactForm" novalidate>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="contactEmail">Email</label>
+                <input type="email" id="contactEmail" name="email" maxlength="100" />
+              </div>
+              <div class="form-group">
+                <label for="contactLinkedIn">LinkedIn URL</label>
+                <input type="url" id="contactLinkedIn" name="linkedin" maxlength="500" />
+              </div>
+              <div class="form-group">
+                <label for="contactGitHub">GitHub URL</label>
+                <input type="url" id="contactGitHub" name="github" maxlength="500" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Extra Links</label>
+              <div class="list-editor" id="extraLinksEditor">
+                <template id="extraLinkTemplate">
+                  <div class="list-item list-item--extra-link">
+                    <div class="form-group">
+                      <label>Label</label>
+                      <input type="text" name="label" placeholder="e.g., Twitter" maxlength="40" required />
+                    </div>
+                    <div class="form-group">
+                      <label>URL</label>
+                      <input type="url" name="url" placeholder="https://..." maxlength="500" required />
+                    </div>
+                    <button type="button" class="btn btn--icon btn--danger" aria-label="Remove link"><svg class="ic"><use href="#i-up"/></svg></button>
+                  </div>
+                </template>
+                <div class="list-items"></div>
+                <button type="button" class="btn btn--outline btn--sm" id="addExtraLinkBtn">+ Add Link</button>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn--solid">Save Contact Info</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="tab-panel" id="tab-footer">
+          <form class="admin-form" id="footerForm" novalidate>
+            <div class="form-group">
+              <label for="footerText">Footer Text</label>
+              <textarea id="footerText" name="text" rows="2" maxlength="200" placeholder="Thank you for visiting ♥"></textarea>
+              <p class="form-hint">The year (© 2026) is automatically computed and not editable.</p>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn--solid">Save Footer</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Section: Messages -->
+      <section class="admin-section" id="messages" aria-labelledby="messagesTitle" hidden>
+        <header class="section-header">
+          <h2 id="messagesTitle">Messages</h2>
+          <div class="section-header-actions">
+            <button type="button" class="btn btn--outline btn--sm" id="refreshMessagesBtn">Refresh</button>
+          </div>
+        </header>
+        <div class="table-wrapper">
+          <table class="messages-table" id="messagesTable">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Message</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="messagesBody">
+              <tr class="loading-row"><td colspan="6">Loading messages...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination" id="messagesPagination" hidden>
+          <button type="button" class="btn btn--outline btn--sm" id="prevPageBtn" disabled>Previous</button>
+          <span class="page-info" id="pageInfo">Page 1</span>
+          <button type="button" class="btn btn--outline btn--sm" id="nextPageBtn" disabled>Next</button>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+</div>
+
+<!-- ============ ICON SPRITE (same as index.html) ============ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+  <symbol id="i-megaphone" viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h3l7 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M18 9a4 4 0 0 1 0 6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></symbol>
+  <symbol id="i-gamepad" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="4"/><line x1="7" y1="10.5" x2="7" y2="14.5"/><line x1="5" y1="12.5" x2="9" y2="12.5"/><circle cx="16" cy="11.5" r=".8"/><circle cx="18" cy="13.5" r=".8"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.8-.9L3 21l1.9-5.2A8.4 8.4 0 1 1 21 11.5z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></symbol>
+  <symbol id="i-linkedin" viewBox="0 0 24 24"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></symbol>
+  <symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></symbol>
+  <symbol id="i-arrow-r" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></symbol>
+  <symbol id="i-grad" viewBox="0 0 24 24"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><line x1="7" y1="7" x2="7.01" y2="7"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></symbol>
+  <symbol id="star" viewBox="0 0 24 24"><path d="M12 0c.7 6.6 4.9 10.8 12 12-7.1 1.2-11.3 5.4-12 12-.7-6.6-4.9-10.8-12-12C7.1 10.8 11.3 6.6 12 0z"/></symbol>
+  <symbol id="i-projects" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 12h18"/></symbol>
+  <symbol id="i-tools" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+  <symbol id="i-skills" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7L19 15z"/></symbol>
+  <symbol id="i-messages" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.8-.9L3 21l1.9-5.2A8.4 8.4 0 1 1 21 11.5z"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="13" y2="14"/></symbol>
+  <symbol id="i-mail-unread" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/><circle cx="19" cy="5" r="2.6" fill="currentColor" stroke="none"/></symbol>
+</defs>
+</svg>
+
+<!-- ============ TOAST CONTAINER ============ -->
+<div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+<!-- ============ CONFIRM MODAL ============ -->
+<div class="modal-overlay" id="confirmModal" hidden role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="modal">
+    <h3 id="confirmTitle">Confirm</h3>
+    <p id="confirmMessage"></p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn--outline" id="confirmCancel">Cancel</button>
+      <button type="button" class="btn btn--danger" id="confirmOk">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ UNSAVED CHANGES MODAL ============ -->
+<div class="modal-overlay" id="unsavedModal" hidden role="dialog" aria-modal="true" aria-labelledby="unsavedTitle">
+  <div class="modal">
+    <h3 id="unsavedTitle">Unsaved Changes</h3>
+    <p>You have unsaved changes. Are you sure you want to leave?</p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn--outline" id="unsavedStay">Stay</button>
+      <button type="button" class="btn btn--danger" id="unsavedLeave">Leave Anyway</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="admin.js"></script>
+</body>
+</html>

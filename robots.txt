@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+
+Disallow: /my-portfolio/admin
+Disallow: /my-portfolio/soniya-portfolio/
+Disallow: /my-portfolio/soniya-portfolio.zip
+Disallow: /my-portfolio/supabase/
+
+Sitemap: https://soniyadhull09-ai.github.io/my-portfolio/sitemap.xml
