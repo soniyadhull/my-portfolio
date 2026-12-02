@@ -2,14 +2,21 @@
 
 Personal portfolio for **Soniya Dhull** — digital marketing, AI tools, content creation, web development and creative projects.
 
-## Live links
+## Links
 
 | Page | Link |
 | --- | --- |
 | Portfolio | https://soniyadhull.github.io/my-portfolio/ |
 | Admin panel | https://soniyadhull.github.io/my-portfolio/admin.html |
 
-> The admin panel needs the authorised Supabase account login.
+> **One-time setup:** this repo’s GitHub Pages site is not enabled yet. Go to
+> **Settings → Pages → Source: Deploy from a branch → Branch: `main` / `(root)` → Save**.
+> The links above go live after the first Pages build. The admin panel then needs the
+> authorised Supabase account login.
+>
+> To show the portfolio link on the repository page, add
+> `https://soniyadhull.github.io/my-portfolio/` under
+> **About → Website**.
 
 ## What's inside
 
