@@ -315,7 +315,8 @@ Keep it short and concrete.
 **Log**
 
 ### 2026-12-02 (3D hero)
-- Done: Added an interactive Three.js 3D hero behind the existing content: floating wireframe geometry, a particle field, pointer parallax and scroll response.
+- Done: Added an interactive Three.js 3D hero behind the existing content: a particle field, pointer parallax and scroll response.
+- Changed: Removed the floating 3D geometry from the hero (kept the particle field) and restored the rotating CSS arc around the hero photo.
 - Changed: `index.html` hero now includes `#heroCanvas`; added a `modulepreload` for Three.js, responsive canvas styling and reduced-motion handling. WebGL falls back to the CSS hero if Three.js or WebGL is unavailable.
 - Pending / Next: Pre-existing Supabase duplicate rows and JSON-string settings still prevent live content from rendering cleanly, so the curated static content remains the source of truth.
 - Links: Added portfolio + admin links to `README.md` and pushed to `soniyadhull/my-portfolio`. GitHub Pages must be enabled once in **Settings → Pages** (the current GitHub token cannot change repo settings / Pages via the API).

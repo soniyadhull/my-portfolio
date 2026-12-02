@@ -153,6 +153,7 @@ code{background:rgba(47,95,208,.12);color:var(--navy-2);padding:2px 7px;border-r
 .fact small{display:block;font-size:.64rem;letter-spacing:.1em;text-transform:uppercase;color:var(--royal);font-weight:600}
 .fact b{display:block;font-family:var(--head);font-size:.88rem;color:var(--navy);line-height:1.25;margin-top:2px;font-weight:600}
 .hero__photo{position:relative;justify-self:center;width:min(380px,100%)}
+.hero__photo::after{content:"";position:absolute;inset:-28px;border-radius:50%;border:3px solid transparent;border-top-color:var(--royal);border-right-color:rgba(47,95,208,.35);pointer-events:none;animation:spin 7s linear infinite reverse}
 .arch{position:relative;aspect-ratio:4/5;border-radius:999px 999px 28px 28px;overflow:hidden;border:7px solid #fff;box-shadow:0 34px 60px -26px rgba(8,24,80,.85);background:linear-gradient(160deg,var(--mist),var(--royal))}
 .arch img{width:100%;height:100%;object-fit:cover;object-position:55% 0;display:block}
 .hchip{position:absolute;z-index:2;display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;background:#fff;color:var(--navy);font-size:.76rem;font-weight:600;white-space:nowrap;box-shadow:0 14px 28px -12px rgba(10,30,90,.6);animation:floaty 6s ease-in-out infinite}
@@ -1391,67 +1392,6 @@ body{text-rendering:optimizeLegibility}
   fill.position.set(6, 4, 3);
   scene.add(fill);
 
-  const floaters = new THREE.Group();
-  scene.add(floaters);
-
-  const wireMat = (color, opacity) => new THREE.MeshBasicMaterial({
-    color, wireframe: true, transparent: true, opacity, depthWrite: false
-  });
-  const solidMat = (color, opacity) => new THREE.MeshStandardMaterial({
-    color, transparent: true, opacity, roughness: .38, metalness: .35, depthWrite: false
-  });
-
-  function addMesh(geo, mat, cfg) {
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.userData = {
-      xf: cfg.xf, yf: cfg.yf, z: cfg.z,
-      spinX: cfg.spinX || 0, spinY: cfg.spinY || 0, spinZ: cfg.spinZ || 0,
-      drift: cfg.drift || 0, fx: cfg.fx || 1, fy: cfg.fy || 1, phase: cfg.phase || 0,
-      baseX: 0, baseY: 0
-    };
-    floaters.add(mesh);
-    return mesh;
-  }
-
-  addMesh(
-    new THREE.TorusKnotGeometry(0.92, 0.26, 90, 14),
-    wireMat(palette.royal, .3),
-    { xf: -0.74, yf: 0.16, z: -2, spinX: .08, spinY: .12, drift: .22, fx: .5, fy: .7, phase: 0.5 }
-  );
-  addMesh(
-    new THREE.TorusGeometry(1.6, 0.045, 8, 110),
-    wireMat(palette.sky, .5),
-    { xf: -0.74, yf: 0.16, z: -2.3, spinX: .5, spinY: .18, drift: .08, fx: .3, fy: .3, phase: 1.2 }
-  );
-  addMesh(
-    new THREE.IcosahedronGeometry(1.02, 0),
-    wireMat(palette.mist, .38),
-    { xf: 0.78, yf: 0.28, z: -1.9, spinX: .06, spinY: .16, drift: .26, fx: .6, fy: .45, phase: 2.1 }
-  );
-  addMesh(
-    new THREE.OctahedronGeometry(0.62, 0),
-    solidMat(palette.royal, .22),
-    { xf: 0.56, yf: -0.3, z: -1, spinX: .18, spinY: .28, drift: .18, fx: .8, fy: .6, phase: 3.4 }
-  );
-  addMesh(
-    new THREE.DodecahedronGeometry(0.78, 0),
-    wireMat(palette.royal, .3),
-    { xf: -0.56, yf: -0.36, z: -1.5, spinX: .1, spinY: -.14, drift: .2, fx: .55, fy: .7, phase: 4.2 }
-  );
-
-  if (!isSmall) {
-    addMesh(
-      new THREE.TorusGeometry(0.68, 0.2, 16, 54),
-      solidMat(palette.navy, .28),
-      { xf: 0.92, yf: 0.04, z: -2.6, spinX: .3, spinY: .1, drift: .14, fx: .4, fy: .5, phase: 1.8 }
-    );
-    addMesh(
-      new THREE.SphereGeometry(2.5, 26, 18),
-      wireMat(palette.mist, .12),
-      { xf: 0.86, yf: 0, z: -4, spinX: .01, spinY: -.03, drift: .05, fx: .2, fy: .2, phase: 0 }
-    );
-  }
-
   const count = isSmall ? 260 : 720;
   const positions = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3);
@@ -1478,19 +1418,6 @@ body{text-rendering:optimizeLegibility}
   const stars = new THREE.Points(pGeo, pMat);
   scene.add(stars);
 
-  function getBounds() {
-    const vFov = (camera.fov * Math.PI) / 180;
-    const h = 2 * Math.tan(vFov / 2) * camera.position.z;
-    return { w: h * camera.aspect, h };
-  }
-
-  function place(obj) {
-    const b = getBounds();
-    obj.userData.baseX = obj.userData.xf * b.w * 0.5;
-    obj.userData.baseY = obj.userData.yf * b.h * 0.5;
-    obj.position.set(obj.userData.baseX, obj.userData.baseY, obj.userData.z);
-  }
-
   function resize() {
     const rect = hero.getBoundingClientRect();
     const w = Math.max(1, Math.round(rect.width));
@@ -1499,7 +1426,6 @@ body{text-rendering:optimizeLegibility}
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    floaters.children.forEach(place);
     if (reduceMotion) renderer.render(scene, camera);
   }
 
@@ -1547,21 +1473,6 @@ body{text-rendering:optimizeLegibility}
     const t = clock.getElapsedTime();
     smooth.x += (pointer.x - smooth.x) * 0.045;
     smooth.y += (pointer.y - smooth.y) * 0.045;
-
-    floaters.children.forEach((obj) => {
-      const u = obj.userData;
-      obj.rotation.x = u.spinX * t;
-      obj.rotation.y = u.spinY * t;
-      obj.rotation.z = u.spinZ * t;
-      if (u.drift) {
-        obj.position.x = u.baseX + Math.sin(t * u.fx + u.phase) * u.drift;
-        obj.position.y = u.baseY + Math.cos(t * u.fy + u.phase) * u.drift;
-      }
-    });
-
-    floaters.rotation.y = smooth.x * 0.16 + scrollProgress * 0.12;
-    floaters.rotation.x = smooth.y * 0.12;
-    floaters.position.y = scrollProgress * 0.8;
 
     stars.rotation.y = t * 0.018 + smooth.x * 0.08;
     stars.rotation.x = smooth.y * 0.05 - scrollProgress * 0.15;
