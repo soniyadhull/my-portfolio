@@ -314,6 +314,12 @@ Keep it short and concrete.
 
 **Log**
 
+### 2026-12-02 (3D hero)
+- Done: Added an interactive Three.js 3D hero behind the existing content: floating wireframe geometry, a particle field, pointer parallax and scroll response.
+- Changed: `index.html` hero now includes `#heroCanvas`; added a `modulepreload` for Three.js, responsive canvas styling and reduced-motion handling. WebGL falls back to the CSS hero if Three.js or WebGL is unavailable.
+- Pending / Next: Pre-existing Supabase duplicate rows and JSON-string settings still prevent live content from rendering cleanly, so the curated static content remains the source of truth.
+- Notes: Particle count is lowered on small screens; rendering pauses while the hero is off-screen or the tab is hidden.
+
 ### 2026-11-30 (SEO)
 - Done: Added static SEO metadata (unique title/description, canonical, OG/Twitter, Person/WebSite/ProfilePage/ItemList/FAQ JSON-LD); kept a single H1.
 - Changed: Extracted 12 inline base64 images to `assets/img/`, added width/height, lazy loading, `decoding="async"`, hero `fetchpriority="high"` + preload; added preconnects for Supabase and jsDelivr.
