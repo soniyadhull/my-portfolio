@@ -314,6 +314,12 @@ Keep it short and concrete.
 
 **Log**
 
+### 2026-12-04 (personal-brand SEO)
+- Done: Optimized homepage title, meta description, H1 `aria-label`/hero copy, Person/WebSite/ProfilePage JSON-LD, Open Graph/Twitter metadata and image alt text for "Soniya Dhull" and "Soniya Dhull Portfolio".
+- Changed: Updated `sitemap.xml` lastmod to 2026-12-04 and validated canonical/sitemap/robots still use the Vercel domain.
+- Pending / Next: Re-submit `https://my-portfolio-blush-three.vercel.app/sitemap.xml` in Google Search Console and Bing Webmaster Tools.
+- Notes: Google verification meta and admin noindex rules are unchanged; keep the Vercel URL as canonical.
+
 ### 2026-12-02 (3D hero)
 - Done: Added an interactive Three.js 3D hero behind the existing content: a particle field, pointer parallax and scroll response.
 - Changed: Removed the floating 3D geometry from the hero (kept the particle field) and restored the rotating CSS arc around the hero photo.
