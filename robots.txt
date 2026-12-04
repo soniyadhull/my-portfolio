@@ -1,9 +1,8 @@
 User-agent: *
-Allow: /
-
-Disallow: /my-portfolio/admin
-Disallow: /my-portfolio/soniya-portfolio/
-Disallow: /my-portfolio/soniya-portfolio.zip
-Disallow: /my-portfolio/supabase/
+Disallow: /admin/
+Disallow: /admin.html
+Disallow: /soniya-portfolio/
+Disallow: /soniya-portfolio.zip
+Disallow: /supabase/
 
 Sitemap: https://my-portfolio-blush-three.vercel.app/sitemap.xml
