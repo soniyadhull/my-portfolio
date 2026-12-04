@@ -6,4 +6,4 @@ Disallow: /my-portfolio/soniya-portfolio/
 Disallow: /my-portfolio/soniya-portfolio.zip
 Disallow: /my-portfolio/supabase/
 
-Sitemap: https://soniyadhull09-ai.github.io/my-portfolio/sitemap.xml
+Sitemap: https://my-portfolio-blush-three.vercel.app/sitemap.xml
