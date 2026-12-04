@@ -269,7 +269,7 @@ Static hosting is enough (Netlify, Vercel, GitHub Pages, Cloudflare Pages).
 
 - Publish the repo root (not `soniya-portfolio/`).
 - Make sure `config.js` is deployed next to `admin.html`.
-- Canonical production URL: `https://soniyadhull09-ai.github.io/my-portfolio/`.
+- Canonical production URL: `https://my-portfolio-blush-three.vercel.app/`.
   Update canonical, OG/Twitter URLs, sitemap, and robots if the domain changes.
 - `admin.html` and `admin/index.html` have `noindex, nofollow`; the admin page
   is still public, so real protection comes from Supabase Auth + RLS.

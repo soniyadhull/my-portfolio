@@ -6,21 +6,15 @@ Personal portfolio for **Soniya Dhull** — digital marketing, AI tools, content
 
 | Page | Link |
 | --- | --- |
-| Portfolio | https://soniyadhull.github.io/my-portfolio/ |
-| Admin panel | https://soniyadhull.github.io/my-portfolio/admin.html |
+| Portfolio | https://my-portfolio-blush-three.vercel.app/ |
+| Admin panel | https://my-portfolio-blush-three.vercel.app/admin.html |
 
-> **One-time setup:** this repo’s GitHub Pages site is not enabled yet. Go to
-> **Settings → Pages → Source: Deploy from a branch → Branch: `main` / `(root)` → Save**.
-> The links above go live after the first Pages build. The admin panel then needs the
+> **Production:** hosted on Vercel at the links above. The admin panel needs the
 > authorised Supabase account login.
->
-> To show the portfolio link on the repository page, add
-> `https://soniyadhull.github.io/my-portfolio/` under
-> **About → Website**.
 
 ## What's inside
 
-- 3D animated hero built with Three.js (floating geometry, particles, mouse parallax, scroll response)
+- 3D animated hero built with Three.js (particles, mouse parallax, scroll response)
 - Featured projects with live demos
 - Skills, tools, education, goals, FAQ and contact sections
 - Scroll reveals, animated headings, typing effect and fully responsive layout
@@ -53,7 +47,7 @@ Then open:
 
 ## Deployment
 
-The site is deployed with **GitHub Pages** from the `main` branch. Push to `main` and GitHub Pages republishes automatically.
+The site is deployed with **Vercel** from the `main` branch. Push to `main` and Vercel redeploys automatically.
 
 ## Contact
 
