@@ -1,5 +1,6 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/+esm';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, ADMIN_EMAIL } from './config.js';
+import { initBlogAgent } from './blog-admin.js';
 
 // ============================================================
 // Supabase Client & State
@@ -10,6 +11,7 @@ let unsavedChanges = false;
 let currentPage = 1;
 const PAGE_SIZE = 20;
 let messageSort = { column: 'created_at', ascending: false };
+let blogAgent = null;
 
 // ============================================================
 // DOM Elements
@@ -35,6 +37,7 @@ const statUnread = document.getElementById('statUnread');
 const statSkills = document.getElementById('statSkills');
 const statTools = document.getElementById('statTools');
 const statEducation = document.getElementById('statEducation');
+const statBlogs = document.getElementById('statBlogs');
 
 // Forms
 const heroForm = document.getElementById('heroForm');
@@ -275,7 +278,20 @@ async function checkAdminAccess() {
       return;
     }
     hideLoginScreen();
+    if (!blogAgent) {
+      blogAgent = initBlogAgent({
+        getClient: () => supabase,
+        getUser: () => currentUser,
+        showToast,
+        showConfirm,
+        markUnsaved,
+        markSaved,
+        escapeHtml,
+        formatDate
+      });
+    }
     await loadDashboard();
+    openSectionFromRoute();
   } finally {
     adminCheckRunning = false;
   }
@@ -397,7 +413,49 @@ function doShowSection(sectionId) {
   if (section) section.hidden = false;
   // Load section data if needed
   loadSectionData(sectionId);
+  syncSectionHash(sectionId);
   window.scrollTo(0, 0);
+}
+
+// Deep links: /admin/blog (rewritten to admin.html) and admin.html#blogs.
+// Hash wins over the path so a section change on /admin/blog survives a refresh.
+function sectionFromRoute() {
+  try {
+    const hash = decodeURIComponent((window.location.hash || '').replace(/^#/, ''));
+    if (/^[a-z][a-z0-9-]*$/.test(hash) && document.querySelector('.nav-item[data-section="' + hash + '"]')) {
+      return hash;
+    }
+    const path = window.location.pathname.replace(/\/+$/, '');
+    if (path === '/admin/blog' || path.endsWith('/admin/blog')) return 'blogs';
+  } catch (err) {
+    console.warn('[Admin] Route section lookup failed:', err.message);
+  }
+  return '';
+}
+
+let routeSectionOpened = false;
+function openSectionFromRoute() {
+  if (routeSectionOpened) return;
+  routeSectionOpened = true;
+  const sectionId = sectionFromRoute();
+  if (!sectionId || sectionId === 'dashboard') return;
+  showSection(sectionId);
+  navItems.forEach((item) => item.classList.toggle('active', item.dataset.section === sectionId));
+}
+
+// Keep the URL in sync only on the /admin/blog deep link; plain admin.html
+// navigation keeps its existing behaviour.
+function syncSectionHash(sectionId) {
+  try {
+    const path = window.location.pathname.replace(/\/+$/, '');
+    if (path !== '/admin/blog' && !path.endsWith('/admin/blog')) return;
+    const url = new URL(window.location.href);
+    if (url.hash === '#' + sectionId) return;
+    url.hash = sectionId;
+    window.history.replaceState(null, '', url);
+  } catch (err) {
+    // History API unavailable: the deep link still works without syncing.
+  }
 }
 
 async function loadSectionData(sectionId) {
@@ -413,6 +471,7 @@ async function loadSectionData(sectionId) {
       case 'faqs': await loadFAQs(); break;
       case 'contact-footer': await loadContactFooter(); break;
       case 'messages': await loadMessages(); break;
+      case 'blogs': if (blogAgent) await blogAgent.open(); break;
     }
   } catch (err) {
     console.error(`Error loading ${sectionId}:`, err);
@@ -1634,6 +1693,16 @@ async function loadDashboard() {
     statSkills.textContent = skillsCount ?? '—';
     statTools.textContent = toolsCount ?? '—';
     statEducation.textContent = educationCount ?? '—';
+
+    try {
+      const { count: blogsCount } = await supabase
+        .from('blogs')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'published');
+      statBlogs.textContent = blogsCount ?? '—';
+    } catch (blogErr) {
+      statBlogs.textContent = '—';
+    }
   } catch (err) {
     console.error('Load dashboard error:', err);
     showToast('Failed to load dashboard: ' + authErrorMessage(err), 'error');

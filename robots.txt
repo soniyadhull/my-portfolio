@@ -4,5 +4,7 @@ Disallow: /admin.html
 Disallow: /soniya-portfolio/
 Disallow: /soniya-portfolio.zip
 Disallow: /supabase/
+Disallow: /api/
+Disallow: /config.js
 
 Sitemap: https://my-portfolio-blush-three.vercel.app/sitemap.xml

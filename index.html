@@ -39,7 +39,27 @@
 <meta name="twitter:image:alt" content="Soniya Dhull portfolio portrait — digital marketing and AI enthusiast" />
 
 <script>document.documentElement.classList.add('js-loading');setTimeout(function(){document.documentElement.classList.remove('js-loading')},4500);</script>
-<noscript><style>#loader{display:none!important}</style></noscript>
+<noscript><style>#loader{display:none!important}
+/* ================= BLOG TEASER ================= */
+.blog-teaser{padding-bottom:clamp(26px,4vw,42px)}
+.blog-teaser__head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:22px}
+.blog-teaser__head .sub{margin-bottom:0}
+.latest-blogs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.latest-card{display:flex;flex-direction:column;overflow:hidden;border-radius:18px;background:#fdfdff;border:1px solid rgba(11,42,107,.14);box-shadow:0 16px 34px -28px rgba(8,24,80,.55);transition:transform .3s var(--ease),box-shadow .3s var(--ease)}
+.latest-card:hover{transform:translateY(-4px);box-shadow:0 24px 44px -26px rgba(8,24,80,.6)}
+.latest-card__img{aspect-ratio:16/9;width:100%;object-fit:cover;background:#e8f0ff}
+.latest-card__img--empty{display:grid;place-items:center;color:var(--royal);font-family:var(--head);font-weight:800;font-size:1.8rem;letter-spacing:.04em;background:linear-gradient(135deg,#e8f0ff,#cfe0ff)}
+.latest-card__body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:7px;flex:1}
+.latest-card__kicker{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--royal)}
+.latest-card__kicker span:last-child{color:var(--muted);letter-spacing:0;text-transform:none;font-weight:500}
+.latest-card h3{font-family:var(--head);font-size:1.05rem;line-height:1.3;color:var(--navy);font-weight:700}
+.latest-card p{font-size:.8rem;color:var(--muted);line-height:1.55;flex:1}
+.latest-card__read{font-size:.78rem;font-weight:700;color:var(--royal);display:inline-flex;align-items:center;gap:6px;margin-top:2px}
+.latest-empty{padding:26px;border-radius:16px;background:rgba(255,255,255,.5);border:1.5px dashed rgba(11,42,107,.2);color:var(--muted);font-size:.9rem;grid-column:1/-1}
+.latest-empty b{color:var(--navy);font-family:var(--head)}
+@media(max-width:900px){.latest-blogs{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.latest-blogs{grid-template-columns:1fr}.blog-teaser__head{align-items:flex-start}}
+</style></noscript>
 <style>
 /* =========================================================
    Soniya Dhull | Portfolio  (single file: HTML + CSS + JS)
@@ -842,6 +862,7 @@ body{text-rendering:optimizeLegibility}
       <a href="#education">Education</a>
       <a href="#tools">Tools</a>
       <a href="#contact">Contact</a>
+      <a href="#blog">Blog</a>
       <a href="#faq" class="links__hello">FAQ</a>
       <a href="#hello" class="links__hello">Say Hello</a>
     </nav>
@@ -1009,6 +1030,22 @@ body{text-rendering:optimizeLegibility}
     <span class="script">Dream. Learn. Create.</span>
   </section>
 </div>
+
+
+<!-- ============ BLOG TEASER ============ -->
+<section id="blog" class="card reveal blog-teaser" aria-labelledby="blogTeaserTitle">
+  <div class="blog-teaser__head">
+    <div>
+      <p class="kicker">Notes &amp; ideas</p>
+      <h2 class="h2" id="blogTeaserTitle">Latest from the blog</h2>
+      <p class="sub">Simple guides on digital marketing, AI tools, learning and building projects.</p>
+    </div>
+    <a href="/blog.html" class="btn btn--solid">Read all blogs <svg class="ic"><use href="#i-arrow-r"/></svg></a>
+  </div>
+  <div class="latest-blogs" id="latestBlogs" aria-live="polite">
+    <p class="latest-empty">Loading latest blogs…</p>
+  </div>
+</section>
 
 <!-- ============ 7. AI & DIGITAL TOOLS + WHAT I DO ============ -->
 <div class="row">
@@ -1602,7 +1639,11 @@ function renderNav(links) {
   if (!links?.length) return;
   const navLinks = $('.links');
   if (!navLinks) return;
-  navLinks.innerHTML = links.map(l => `<a href="${sanitizeUrl(l.href)}">${escapeHtml(l.label)}</a>`).join('');
+  let navHtml = links.map(l => `<a href="${sanitizeUrl(l.href)}">${escapeHtml(l.label)}</a>`).join('');
+  if (!links.some(l => /(^#blog$|\/blog\.html|\/blog\/)/.test(String(l.href || '')))) {
+    navHtml += '<a href="#blog">Blog</a>';
+  }
+  navLinks.innerHTML = navHtml;
   // Re-bind mobile menu
   const burger = $('#burger');
   const linksEl = $('#links');
@@ -1946,8 +1987,60 @@ if (helloForm) {
   });
 }
 
+function formatBlogDate(value) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+async function loadLatestBlogs() {
+  const container = $('#latestBlogs');
+  if (!container) return;
+  try {
+    const { data, error } = await supabase
+      .from('blogs')
+      .select('title,slug,excerpt,meta_description,cover_image_url,image_alt,category,published_at,scheduled_at,reading_time,status')
+      .in('status', ['published', 'scheduled'])
+      .order('published_at', { ascending: false })
+      .limit(6);
+    if (error) throw error;
+    const now = Date.now();
+    const posts = (data || []).filter(post => post.status === 'published' || (post.scheduled_at && new Date(post.scheduled_at).getTime() <= now)).slice(0, 3);
+    if (!posts.length) {
+      container.innerHTML = '<p class="latest-empty"><b>First post coming soon.</b><br>I am working on practical blogs about digital marketing, AI and learning. <a href="/blog.html">Visit the blog</a> to see what is live.</p>';
+      return;
+    }
+    container.innerHTML = posts.map(post => {
+      const cover = sanitizeUrl(post.cover_image_url);
+      const image = cover !== '#' && cover ? `<img class="latest-card__img" src="${escapeHtml(cover)}" alt="${escapeHtml(post.image_alt || post.title)}" loading="lazy" decoding="async" />` : '<div class="latest-card__img latest-card__img--empty" aria-hidden="true">SD</div>';
+      const description = String(post.excerpt || post.meta_description || '').slice(0, 150);
+      return `<a class="latest-card" href="/blog/${encodeURIComponent(post.slug)}">
+        ${image}
+        <div class="latest-card__body">
+          <div class="latest-card__kicker"><span>${escapeHtml(post.category || 'Blog')}</span><span>${escapeHtml(formatBlogDate(post.published_at || post.scheduled_at))}</span></div>
+          <h3>${escapeHtml(post.title || 'Untitled blog')}</h3>
+          <p>${escapeHtml(description)}</p>
+          <span class="latest-card__read">Read blog <svg class="ic"><use href="#i-arrow"/></svg></span>
+        </div>
+      </a>`;
+    }).join('');
+    container.querySelectorAll('.latest-card__img').forEach(img => {
+      img.addEventListener('error', () => {
+        if (img.dataset.fallback) return;
+        img.dataset.fallback = '1';
+        img.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675"><rect width="100%" height="100%" fill="#e8f0ff"/><text x="50%" y="50%" fill="#4d628f" font-family="sans-serif" font-size="30" text-anchor="middle">Soniya Dhull Blog</text></svg>');
+      });
+    });
+  } catch (err) {
+    console.warn('[Portfolio] Latest blogs unavailable:', err.message);
+    container.innerHTML = '<p class="latest-empty"><b>Blog is getting ready.</b><br>New posts will appear here soon. <a href="/blog.html">Open the blog page</a>.</p>';
+  }
+}
+
 // Start fetching (non-blocking)
 fetchAndRender();
+loadLatestBlogs();
 </script>
 </body>
 </html>

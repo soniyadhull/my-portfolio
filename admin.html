@@ -8,7 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Outfit:wght@400;500;600;700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="admin.css?v=3" />
+<link rel="stylesheet" href="/admin.css?v=3" />
+<link rel="stylesheet" href="/blog-admin.css?v=1" />
 </head>
 <body>
 
@@ -48,7 +49,7 @@
     </button>
     <div class="topbar-title">Soniya Dhull — Admin</div>
     <div class="topbar-actions">
-      <a href="index.html" target="_blank" class="btn btn--outline" id="viewSiteBtn">View Website</a>
+      <a href="/" target="_blank" class="btn btn--outline" id="viewSiteBtn">View Website</a>
       <button type="button" class="btn btn--ghost" id="logoutBtn">Logout</button>
     </div>
   </header>
@@ -74,6 +75,7 @@
           <li><a href="#education" class="nav-item" data-section="education"><svg class="ic"><use href="#i-grad"/></svg> Education</a></li>
           <li><a href="#faqs" class="nav-item" data-section="faqs"><svg class="ic"><use href="#i-share"/></svg> FAQ</a></li>
           <li><a href="#contact-footer" class="nav-item" data-section="contact-footer"><svg class="ic"><use href="#i-mail"/></svg> Contact & Footer</a></li>
+          <li><a href="#blogs" class="nav-item" data-section="blogs"><svg class="ic"><use href="#i-pen"/></svg> AI Blog Agent</a></li>
           <li><a href="#messages" class="nav-item" data-section="messages"><svg class="ic"><use href="#i-messages"/></svg> Messages</a></li>
         </ul>
       </nav>
@@ -136,6 +138,13 @@
               <span class="stat-label">Education</span>
             </div>
           </article>
+          <article class="stat-card">
+            <svg class="stat-icon"><use href="#i-pen"/></svg>
+            <div class="stat-info">
+              <span class="stat-value" id="statBlogs">—</span>
+              <span class="stat-label">Published Blogs</span>
+            </div>
+          </article>
         </div>
         <div class="dash-note">
           <svg class="ic"><use href="#i-bulb"/></svg>
@@ -151,6 +160,7 @@
             <a href="#tools" class="quick-btn" data-section="tools"><svg class="ic"><use href="#i-tools"/></svg> Edit Tools</a>
             <a href="#education" class="quick-btn" data-section="education"><svg class="ic"><use href="#i-grad"/></svg> Edit Education</a>
             <a href="#contact-footer" class="quick-btn" data-section="contact-footer"><svg class="ic"><use href="#i-mail"/></svg> Contact & Footer</a>
+            <a href="#blogs" class="quick-btn" data-section="blogs"><svg class="ic"><use href="#i-pen"/></svg> Write a Blog</a>
             <a href="#messages" class="quick-btn" data-section="messages"><svg class="ic"><use href="#i-messages"/></svg> Check Messages</a>
           </div>
         </div>
@@ -789,6 +799,374 @@
         </div>
       </section>
 
+
+      <!-- Section: AI Blog Agent -->
+      <section class="admin-section" id="blogs" aria-labelledby="blogsTitle" hidden>
+        <header class="section-header blog-section-header">
+          <div>
+            <h2 id="blogsTitle">AI Blog Agent</h2>
+            <p class="section-sub">Plan, write, check and publish SEO-friendly blogs. AI always saves drafts — nothing is published automatically.</p>
+          </div>
+          <div class="section-header-actions">
+            <button type="button" class="btn btn--outline btn--sm" id="blogRefreshBtn">Refresh</button>
+            <button type="button" class="btn btn--solid btn--sm" id="blogNewBtn">New Blog</button>
+          </div>
+        </header>
+
+        <div class="blog-notice" id="blogNotice" role="status" hidden></div>
+        <div class="blog-notice blog-notice--error" id="blogError" role="alert" hidden></div>
+
+        <div id="blogListView">
+          <div class="blog-toolbar">
+            <div class="blog-search-wrap">
+              <svg class="ic"><use href="#i-search"/></svg>
+              <input type="search" id="blogSearch" placeholder="Search title, keyword or slug" aria-label="Search blogs" />
+            </div>
+            <select id="blogStatusFilter" aria-label="Filter blogs by status">
+              <option value="all">All statuses</option>
+              <option value="draft">Drafts</option>
+              <option value="scheduled">Scheduled</option>
+              <option value="published">Published</option>
+            </select>
+          </div>
+          <div class="blog-list" id="blogList" aria-live="polite">
+            <p class="blog-empty">Loading blogs...</p>
+          </div>
+        </div>
+
+        <div id="blogEditor" hidden>
+          <div class="blog-editor-top">
+            <div class="blog-editor-top__left">
+              <button type="button" class="btn btn--outline btn--sm" id="blogBackBtn">← All blogs</button>
+              <span class="blog-status-pill" id="blogStatusPill">Draft</span>
+              <span class="blog-save-state" id="blogSaveState"></span>
+            </div>
+            <div class="blog-editor-actions">
+              <button type="button" class="btn btn--outline btn--sm" id="blogPreviewBtn">Preview</button>
+              <button type="button" class="btn btn--outline btn--sm" id="blogCheckBtn">Check My Blog</button>
+              <button type="button" class="btn btn--solid btn--sm" id="blogSaveBtn">Save Draft</button>
+              <button type="button" class="btn btn--outline btn--sm" id="blogScheduleBtn">Schedule</button>
+              <button type="button" class="btn btn--solid btn--sm" id="blogPublishBtn">Publish</button>
+            </div>
+          </div>
+
+          <div class="blog-editor-note">
+            <svg class="ic"><use href="#i-bulb"/></svg>
+            <p><b>Safe publishing:</b> AI drafts are never published automatically. Publish only turns on after the checklist passes, facts are confirmed, and you have read the full blog.</p>
+          </div>
+
+          <div class="blog-tabs" role="tablist" aria-label="Blog editor tabs">
+            <button type="button" class="blog-tab-btn active" data-blog-tab="write" role="tab" aria-selected="true">Write</button>
+            <button type="button" class="blog-tab-btn" data-blog-tab="seo" role="tab" aria-selected="false">SEO &amp; Publishing</button>
+            <button type="button" class="blog-tab-btn" data-blog-tab="preview" role="tab" aria-selected="false">Preview</button>
+          </div>
+
+          <div class="blog-tab-panel" id="blogTabWrite">
+            <div class="blog-editor-grid">
+              <div class="blog-editor-main">
+                <article class="blog-card">
+                  <div class="blog-card-head">
+                    <h3>Topic &amp; experience</h3>
+                    <span class="blog-required-note">User-filled facts only</span>
+                  </div>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label for="blogFocusKeyword">Focus Keyword <span class="req">*</span></label>
+                      <input type="text" id="blogFocusKeyword" maxlength="80" placeholder="2–5 words, e.g. portfolio website for students" />
+                    </div>
+                    <div class="form-group">
+                      <label for="blogTargetReader">Target Reader</label>
+                      <input type="text" id="blogTargetReader" maxlength="200" placeholder="e.g. college students building their first portfolio" />
+                    </div>
+                  </div>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label for="blogLanguage">Language</label>
+                      <select id="blogLanguage">
+                        <option>English</option>
+                        <option>Hindi</option>
+                        <option>Hinglish</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label for="blogCategory">Category</label>
+                      <select id="blogCategory">
+                        <option>Digital Marketing</option>
+                        <option>AI</option>
+                        <option>AI Tools</option>
+                        <option>Video Editing</option>
+                        <option>Web Development</option>
+                        <option>Career &amp; Learning</option>
+                        <option>College Life</option>
+                        <option>Personal Growth</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label>Experience Notes <span class="req">*</span> <small>Add 3–5 real notes. AI may use only these.</small></label>
+                    <div class="blog-note-list" id="blogNotesList"></div>
+                    <button type="button" class="btn btn--outline btn--sm" id="blogAddNoteBtn">+ Add experience note</button>
+                  </div>
+                </article>
+
+                <article class="blog-card">
+                  <div class="blog-card-head">
+                    <h3>Cover image</h3>
+                    <span class="blog-required-note">JPG, PNG or WEBP · 1200 × 630 · under 300 KB</span>
+                  </div>
+                  <div class="blog-cover-editor">
+                    <div class="blog-cover-preview" id="blogCoverPreview">
+                      <img id="blogCoverImg" alt="Cover image preview" hidden />
+                      <div class="blog-cover-placeholder" id="blogCoverPlaceholder">
+                        <svg class="ic"><use href="#i-projects"/></svg>
+                        <span>No cover image yet</span>
+                      </div>
+                    </div>
+                    <div class="blog-cover-fields">
+                      <input type="file" id="blogCoverFile" accept="image/jpeg,image/png,image/webp" hidden />
+                      <div class="blog-inline-actions">
+                        <button type="button" class="btn btn--outline btn--sm" id="blogUploadCoverBtn">Upload image</button>
+                        <button type="button" class="btn btn--ghost btn--sm" id="blogRemoveCoverBtn">Remove</button>
+                      </div>
+                      <div class="form-group">
+                        <label for="blogCoverUrl">Image URL (HTTPS, stored in DB as a URL only)</label>
+                        <input type="url" id="blogCoverUrl" placeholder="https://..." />
+                        <small id="blogImageNote">Uploads are cropped to 1200 × 630 and compressed under 300 KB where practical.</small>
+                      </div>
+                      <div class="form-group">
+                        <label for="blogImageAlt">Image alt text <span class="req">*</span></label>
+                        <input type="text" id="blogImageAlt" maxlength="180" placeholder="Describe the image in 5–15 words" />
+                      </div>
+                    </div>
+                  </div>
+                </article>
+
+                <article class="blog-card">
+                  <div class="blog-card-head">
+                    <h3>Draft</h3>
+                    <div class="blog-card-head__actions">
+                      <button type="button" class="btn btn--outline btn--sm" id="blogOutlineBtn">Generate Outline</button>
+                      <button type="button" class="btn btn--outline btn--sm" id="blogWriteBtn">Write Full Blog</button>
+                    </div>
+                  </div>
+                  <div class="blog-title-options" id="blogTitleOptions" hidden>
+                    <p class="blog-mini-label">AI title options — click one to use it</p>
+                    <div id="blogTitleOptionsList"></div>
+                  </div>
+                  <div class="form-group">
+                    <div class="blog-label-row">
+                      <label for="blogTitle">Title <span class="req">*</span></label>
+                      <span class="blog-counter" id="blogTitleCount">0 / 65</span>
+                    </div>
+                    <div class="blog-input-with-action">
+                      <input type="text" id="blogTitle" maxlength="65" placeholder="40–65 characters, includes the focus keyword" />
+                      <button type="button" class="btn btn--ghost btn--sm" data-regen-field="title">Regenerate</button>
+                    </div>
+                  </div>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <div class="blog-label-row">
+                        <label for="blogSlug">Slug <span class="req">*</span></label>
+                        <span class="blog-mini-label" id="blogSlugState"></span>
+                      </div>
+                      <div class="blog-input-with-action">
+                        <input type="text" id="blogSlug" maxlength="120" placeholder="small-letters-with-hyphens" />
+                        <button type="button" class="btn btn--ghost btn--sm" data-regen-field="slug">Regenerate</button>
+                      </div>
+                    </div>
+                    <div class="form-group">
+                      <label for="blogCanonical">Canonical URL</label>
+                      <input type="text" id="blogCanonical" readonly />
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <div class="blog-label-row">
+                      <label for="blogOutline">Outline <span class="req">*</span></label>
+                      <span class="blog-outline-state" id="blogOutlineState">Not approved</span>
+                    </div>
+                    <textarea id="blogOutline" rows="9" placeholder="Generate an outline, review it, then approve it before writing the full blog."></textarea>
+                    <div class="blog-inline-actions">
+                      <button type="button" class="btn btn--outline btn--sm" id="blogApproveOutlineBtn">Approve Outline</button>
+                      <button type="button" class="btn btn--ghost btn--sm" data-regen-field="outline">Regenerate Outline</button>
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <div class="blog-label-row">
+                      <label for="blogContent">Blog content (Markdown) <span class="req">*</span></label>
+                      <span class="blog-word-info" id="blogWordInfo">0 words · 1 min read</span>
+                    </div>
+                    <textarea id="blogContent" rows="24" placeholder="Click “Write Full Blog” after approving the outline, or write here yourself."></textarea>
+                    <div class="blog-inline-actions">
+                      <button type="button" class="btn btn--ghost btn--sm" id="blogRegenContentBtn">Regenerate Content</button>
+                    </div>
+                  </div>
+                </article>
+              </div>
+
+              <aside class="blog-editor-side">
+                <article class="blog-card">
+                  <div class="blog-card-head"><h3>AI workflow</h3></div>
+                  <div class="blog-ai-steps">
+                    <button type="button" class="blog-ai-step" id="blogStepOutline"><span>1</span><b>Generate Outline</b><small>Plan the blog</small></button>
+                    <button type="button" class="blog-ai-step" id="blogStepWrite"><span>2</span><b>Write Full Blog</b><small>Only after outline approval</small></button>
+                    <button type="button" class="btn btn--outline btn--full btn--sm" id="blogFillSeoBtn">Fill SEO Fields</button>
+                    <button type="button" class="btn btn--outline btn--full btn--sm" id="blogCheckBtnSide">Check My Blog</button>
+                  </div>
+                  <p class="blog-microcopy">AI can make mistakes. Verify every fact and edit the blog in your own voice before publishing.</p>
+                </article>
+
+                <article class="blog-card">
+                  <div class="blog-card-head">
+                    <h3>Publishing checklist</h3>
+                    <span class="blog-score-badge" id="blogScoreBadge">0%</span>
+                  </div>
+                  <div class="blog-score-bar"><span id="blogScoreBar"></span></div>
+                  <div class="blog-checklist" id="blogChecklist"></div>
+                </article>
+
+                <article class="blog-card">
+                  <div class="blog-card-head">
+                    <h3>Facts to check</h3>
+                    <button type="button" class="btn btn--ghost btn--sm" data-regen-field="facts_to_check">Regenerate</button>
+                  </div>
+                  <div class="blog-facts" id="blogFacts"></div>
+                  <label class="blog-check blog-check--strong">
+                    <input type="checkbox" id="blogFactsChecked" />
+                    <span>I checked every fact, number and claim.</span>
+                  </label>
+                </article>
+              </aside>
+            </div>
+          </div>
+
+          <div class="blog-tab-panel" id="blogTabSeo" hidden>
+            <div class="blog-editor-grid">
+              <div class="blog-editor-main">
+                <article class="blog-card">
+                  <div class="blog-card-head"><h3>SEO fields</h3><button type="button" class="btn btn--outline btn--sm" id="blogFillSeoBtn2">Fill with AI</button></div>
+                  <div class="form-group">
+                    <div class="blog-label-row">
+                      <label for="blogMetaTitle">Meta title</label>
+                      <span class="blog-counter" id="blogMetaTitleCount">0 / 60</span>
+                    </div>
+                    <div class="blog-input-with-action">
+                      <input type="text" id="blogMetaTitle" maxlength="60" placeholder="Focus keyword near start | Soniya Dhull" />
+                      <button type="button" class="btn btn--ghost btn--sm" data-regen-field="meta_title">Regenerate</button>
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <div class="blog-label-row">
+                      <label for="blogMetaDescription">Meta description</label>
+                      <span class="blog-counter" id="blogMetaDescCount">0 / 160</span>
+                    </div>
+                    <div class="blog-input-with-action">
+                      <textarea id="blogMetaDescription" rows="3" maxlength="160" placeholder="140–160 characters"></textarea>
+                      <button type="button" class="btn btn--ghost btn--sm" data-regen-field="meta_description">Regenerate</button>
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <div class="blog-label-row">
+                      <label for="blogExcerpt">Excerpt</label>
+                      <span class="blog-counter" id="blogExcerptCount">0 / 200</span>
+                    </div>
+                    <div class="blog-input-with-action">
+                      <textarea id="blogExcerpt" rows="3" maxlength="200" placeholder="Short summary shown on the blog list."></textarea>
+                      <button type="button" class="btn btn--ghost btn--sm" data-regen-field="excerpt">Regenerate</button>
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label for="blogTags">Tags <small>3–6, comma separated</small></label>
+                    <div class="blog-input-with-action">
+                      <input type="text" id="blogTags" list="blogTagSuggestions" placeholder="portfolio, students, career" />
+                      <datalist id="blogTagSuggestions"></datalist>
+                      <button type="button" class="btn btn--ghost btn--sm" data-regen-field="tags">Regenerate</button>
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label for="blogImageAltSeo">Cover image alt text</label>
+                    <div class="blog-input-with-action">
+                      <input type="text" id="blogImageAltSeo" maxlength="180" />
+                      <button type="button" class="btn btn--ghost btn--sm" data-regen-field="image_alt">Regenerate</button>
+                    </div>
+                  </div>
+                </article>
+
+                <article class="blog-card">
+                  <div class="blog-card-head">
+                    <h3>FAQs</h3>
+                    <div class="blog-card-head__actions">
+                      <button type="button" class="btn btn--ghost btn--sm" data-regen-field="faqs">Regenerate</button>
+                      <button type="button" class="btn btn--outline btn--sm" id="blogAddFaqBtn">+ Add FAQ</button>
+                    </div>
+                  </div>
+                  <p class="blog-microcopy">Add 3–5 reader questions. Keep each answer to 2–4 short lines.</p>
+                  <div class="blog-repeater" id="blogFaqs"></div>
+                </article>
+
+                <article class="blog-card">
+                  <div class="blog-card-head">
+                    <h3>Internal links</h3>
+                    <div class="blog-card-head__actions">
+                      <button type="button" class="btn btn--ghost btn--sm" data-regen-field="internal_links">Regenerate</button>
+                      <button type="button" class="btn btn--outline btn--sm" id="blogAddLinkBtn">+ Add link</button>
+                    </div>
+                  </div>
+                  <p class="blog-microcopy">Publishing requires 2–3 links to real published blogs. Until two other posts are published, the first post(s) may instead link to same-origin site pages such as <code>/#projects</code> or <code>/blog</code>.</p>
+                  <div class="blog-repeater" id="blogLinks"></div>
+                </article>
+              </div>
+
+              <aside class="blog-editor-side">
+                <article class="blog-card">
+                  <div class="blog-card-head"><h3>Publish settings</h3></div>
+                  <div class="form-group">
+                    <label>Status</label>
+                    <div class="blog-status-box">
+                      <b id="blogStatusText">Draft</b>
+                      <span id="blogStatusHelp">Only you can see this draft.</span>
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label for="blogScheduledAt">Schedule date &amp; time</label>
+                    <input type="datetime-local" id="blogScheduledAt" />
+                    <small>Schedule only works for a future time. It becomes public automatically at that time.</small>
+                  </div>
+                  <label class="blog-check">
+                    <input type="checkbox" id="blogHideGoogle" />
+                    <span>Hide this post from Google (noindex)</span>
+                  </label>
+                  <label class="blog-check">
+                    <input type="checkbox" id="blogFactsCheckedSeo" />
+                    <span>Facts Checked</span>
+                  </label>
+                  <div class="blog-manual-checks">
+                    <p class="blog-mini-label">Before publishing, confirm:</p>
+                    <label class="blog-check"><input type="checkbox" id="blogManualRead" /><span>I read the full blog once. No strange lines.</span></label>
+                    <label class="blog-check"><input type="checkbox" id="blogManualImage" /><span>Image is mine or from a free site.</span></label>
+                    <label class="blog-check"><input type="checkbox" id="blogManualLinks" /><span>Internal links open and are correct.</span></label>
+                    <label class="blog-check"><input type="checkbox" id="blogManualExperience" /><span>My experience details are true.</span></label>
+                  </div>
+                </article>
+                <article class="blog-card">
+                  <div class="blog-card-head"><h3>Publish score</h3><span class="blog-score-badge" id="blogScoreBadge2">0%</span></div>
+                  <div class="blog-score-bar"><span id="blogScoreBar2"></span></div>
+                  <p class="blog-microcopy" id="blogPublishHint">Fix the checklist items before publishing.</p>
+                </article>
+              </aside>
+            </div>
+          </div>
+
+          <div class="blog-tab-panel" id="blogTabPreview" hidden>
+            <article class="blog-preview-card">
+              <p class="blog-preview-kicker">Live preview</p>
+              <h1 id="blogPreviewTitle">Untitled blog</h1>
+              <p class="blog-preview-excerpt" id="blogPreviewExcerpt"></p>
+              <p class="blog-preview-meta" id="blogPreviewMeta"></p>
+              <div class="blog-preview-content" id="blogPreviewContent"></div>
+            </article>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -858,6 +1236,7 @@
   </div>
 </div>
 
-<script type="module" src="admin.js"></script>
+<script src="/blog-lib.js"></script>
+<script type="module" src="/admin.js"></script>
 </body>
 </html>
