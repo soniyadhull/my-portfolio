@@ -22,6 +22,41 @@ function jsonResponse(body, status) {
   });
 }
 
+function chatResponse(content, finishReason) {
+  return jsonResponse({
+    choices: [{
+      message: { content },
+      finish_reason: finishReason || 'stop'
+    }]
+  });
+}
+
+const VALID_TITLES = [
+  'How to Build a Student Portfolio That Gets Noticed',
+  'Student Portfolio Tips for Your First Website',
+  'A Simple Student Portfolio Guide for Beginners'
+];
+
+function outlineResult(titles) {
+  return {
+    titles: titles || VALID_TITLES,
+    slug: 'student-portfolio-guide',
+    meta_title: 'Student portfolio guide | Soniya Dhull',
+    meta_description: 'Learn how to build a student portfolio with clear projects and honest writing so readers can understand your work and next steps.',
+    excerpt: 'A simple student portfolio guide.',
+    tags: ['portfolio', 'students', 'career'],
+    outline: [
+      { h2: 'Why a student portfolio matters', h3: ['Show real work'] },
+      { h2: 'What to include', h3: ['Projects'] },
+      { h2: 'How to publish', h3: ['Free hosting'] },
+      { h2: 'How to review', h3: ['Mobile check'] },
+      { h2: 'Conclusion', h3: [] }
+    ],
+    image_alt: 'Student building a portfolio website on a laptop',
+    facts_to_check: ['Free hosts exist']
+  };
+}
+
 function startMock(t, aiResponder) {
   const original = global.fetch;
   global.fetch = async (url, options) => {
@@ -38,27 +73,7 @@ function startMock(t, aiResponder) {
       return jsonResponse({
         choices: [{
           message: {
-            content: JSON.stringify({
-              titles: [
-                'How to Build a Student Portfolio That Gets Noticed',
-                'Student Portfolio Tips for Your First Website',
-                'A Simple Student Portfolio Guide for Beginners'
-              ],
-              slug: 'student-portfolio-guide',
-              meta_title: 'Student portfolio guide | Soniya Dhull',
-              meta_description: 'Learn how to build a student portfolio with clear projects and honest writing so readers can understand your work and next steps.',
-              excerpt: 'A simple student portfolio guide.',
-              tags: ['portfolio', 'students', 'career'],
-              outline: [
-                { h2: 'Why a student portfolio matters', h3: ['Show real work'] },
-                { h2: 'What to include', h3: ['Projects'] },
-                { h2: 'How to publish', h3: ['Free hosting'] },
-                { h2: 'How to review', h3: ['Mobile check'] },
-                { h2: 'Conclusion', h3: [] }
-              ],
-              image_alt: 'Student building a portfolio website on a laptop',
-              facts_to_check: ['Free hosts exist']
-            })
+            content: JSON.stringify(outlineResult())
           }
         }]
       });
@@ -187,4 +202,80 @@ test('reports truncated AI output clearly (MOCK AI)', async (t) => {
   const result = await call({ action: 'outline', blog: BLOG });
   assert.equal(result.status, 502);
   assert.match(result.data.error, /cut off/);
+});
+
+
+test('accepts Gemini text-part content and trims title whitespace (MOCK AI)', async (t) => {
+  const spaced = VALID_TITLES.map((title) => '  ' + title + '  ');
+  startMock(t, () => jsonResponse({
+    choices: [{
+      message: {
+        content: [{ type: 'text', text: JSON.stringify(outlineResult(spaced)) }]
+      }
+    }]
+  }));
+  const result = await call({ action: 'outline', blog: BLOG });
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.data.data.titles, VALID_TITLES);
+});
+
+test('retries once with a correction prompt when titles fail length validation (MOCK AI)', async (t) => {
+  let calls = 0;
+  const prompts = [];
+  startMock(t, (target, options) => {
+    calls += 1;
+    const body = JSON.parse(options.body);
+    prompts.push(body.messages[body.messages.length - 1].content);
+    const titles = calls === 1
+      ? ['Too short', VALID_TITLES[1], VALID_TITLES[2]]
+      : VALID_TITLES;
+    return chatResponse(JSON.stringify(outlineResult(titles)));
+  });
+  const result = await call({ action: 'outline', blog: BLOG });
+  assert.equal(result.status, 200);
+  assert.equal(calls, 2);
+  assert.match(prompts[1], /CORRECTION REQUIRED/);
+  assert.match(prompts[1], /40-65 characters/);
+  assert.deepEqual(result.data.data.titles, VALID_TITLES);
+});
+
+test('does not accept titles that are still invalid after one retry (MOCK AI)', async (t) => {
+  let calls = 0;
+  const invalid = ['Too short', VALID_TITLES[1], VALID_TITLES[2]];
+  startMock(t, () => {
+    calls += 1;
+    return chatResponse(JSON.stringify(outlineResult(invalid)));
+  });
+  const result = await call({ action: 'outline', blog: BLOG });
+  assert.equal(result.status, 502);
+  assert.equal(calls, 2);
+  assert.match(result.data.error, /after retrying/);
+});
+
+test('rejects duplicate titles after one retry (MOCK AI)', async (t) => {
+  let calls = 0;
+  const duplicates = [VALID_TITLES[0], VALID_TITLES[0], VALID_TITLES[2]];
+  startMock(t, () => {
+    calls += 1;
+    return chatResponse(JSON.stringify(outlineResult(duplicates)));
+  });
+  const result = await call({ action: 'outline', blog: BLOG });
+  assert.equal(result.status, 502);
+  assert.equal(calls, 2);
+  assert.match(result.data.error, /after retrying/);
+});
+
+test('retries title field regeneration and keeps OpenAI-compatible parsing (MOCK AI)', async (t) => {
+  let calls = 0;
+  startMock(t, () => {
+    calls += 1;
+    const payload = calls === 1
+      ? { titles: ['Short', VALID_TITLES[1], VALID_TITLES[2]] }
+      : { titles: VALID_TITLES };
+    return jsonResponse({ choices: [{ message: { content: JSON.stringify(payload) } }] });
+  });
+  const result = await call({ action: 'field', field: 'title', blog: BLOG });
+  assert.equal(result.status, 200);
+  assert.equal(calls, 2);
+  assert.deepEqual(result.data.data.titles, VALID_TITLES);
 });

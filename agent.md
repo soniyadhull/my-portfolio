@@ -343,6 +343,14 @@ Keep it short and concrete.
 
 **Log**
 
+### 2026-12-10 (Blog Agent title validation retry)
+- Done: Made title parsing/handling robust for Gemini OpenAI-compatible responses. `extractMessageContent` now handles string content, text-part arrays, content objects, legacy `choices[0].text`, and native candidate parts; `parseAiJson` unwraps double-encoded JSON. Title validation now requires exactly 3 distinct, non-empty strings, each 40-65 characters after whitespace normalization. If titles fail validation, the AI is retried once with a correction prompt listing the invalid lengths; if still invalid, the request fails with a clear 502 instead of silently accepting bad titles. Validation logs include title type/count/lengths and response keys, never title text or secrets.
+- Changed: `api/blog-agent.js`, `tests/blog-agent.test.js` (5 realistic Gemini/title regression tests), `agent.md`.
+- Fixed: The Gemini title-generation failure `"The AI did not return 3 valid title options"` now gets one corrective retry and only succeeds with three valid distinct titles.
+- Tested: 39/39 tests pass; `node --check api/blog-agent.js` and `tests/blog-agent.test.js`.
+- Pending / Next: Commit/push/deploy. If the live retry still fails, inspect Vercel Functions logs for `stage:"validation"` and the logged `titleCount`, `titleLengths` and `responseKeys`.
+- Notes: OpenAI compatibility and admin/blog frontend behavior unchanged; no SEO rule was relaxed.
+
 ### 2026-12-09 (Blog Agent Gemini diagnostics/fix)
 - Done: Hardened the OpenAI-compatible AI path for the Gemini free tier. `api/blog-agent.js` now trims AI env values, validates `AI_API_URL`, parses Gemini's array-shaped error bodies and HTTP-200 error objects, preserves provider messages, handles truncated `finish_reason: "length"` output, and maps timeouts to 504 instead of a generic 500. Added redacted failure logs with action/model/host/status/timing only — never keys, headers or prompts. Added optional `AI_TIMEOUT_MS` (default 55000), Google-only `AI_REASONING_EFFORT` (defaults to `low` for faster Gemini drafts), and matching thinking-token headroom so Gemini reasoning does not truncate the JSON.
 - Changed: `api/blog-agent.js`, `api/_lib.js` (per-call timeout support), `tests/blog-agent.test.js` (4 regression tests), `README.md` (Gemini env example + logging/timeout notes), `agent.md`.

@@ -187,28 +187,53 @@ async function getPublishedPosts() {
     }));
 }
 
+function partsText(parts) {
+  if (!Array.isArray(parts)) return '';
+  return parts.map((part) => {
+    if (typeof part === 'string') return part;
+    if (!part || typeof part !== 'object') return '';
+    if (typeof part.text === 'string') return part.text;
+    if (typeof part.content === 'string') return part.content;
+    return '';
+  }).join('');
+}
+
 function extractMessageContent(payload) {
-  const message = payload && payload.choices && payload.choices[0] && payload.choices[0].message;
-  if (!message) return '';
-  if (typeof message.content === 'string') return message.content;
-  if (Array.isArray(message.content)) {
-    return message.content.map((part) => {
-      if (typeof part === 'string') return part;
-      return part && (part.text || part.content) ? (part.text || part.content) : '';
-    }).join('');
+  const choice = payload && payload.choices && payload.choices[0];
+  const message = choice && choice.message;
+  if (message) {
+    if (typeof message.content === 'string') return message.content;
+    if (Array.isArray(message.content)) return partsText(message.content);
+    if (message.content && typeof message.content === 'object') {
+      if (typeof message.content.text === 'string') return message.content.text;
+      if (Array.isArray(message.content.parts)) return partsText(message.content.parts);
+      return JSON.stringify(message.content);
+    }
+    if (typeof message.text === 'string') return message.text;
   }
+  if (choice && typeof choice.text === 'string') return choice.text;
+  const candidate = payload && payload.candidates && payload.candidates[0];
+  if (candidate && candidate.content) return partsText(candidate.content.parts);
   return '';
+}
+
+function unwrapJson(value) {
+  let current = value;
+  for (let i = 0; i < 2 && typeof current === 'string'; i += 1) {
+    try { current = JSON.parse(current); } catch (err) { break; }
+  }
+  return current;
 }
 
 function parseAiJson(content) {
   let text = String(content || '').trim();
   text = text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
-  try { return JSON.parse(text); } catch (err) { /* try extracting an object */ }
+  try { return unwrapJson(JSON.parse(text)); } catch (err) { /* try extracting an object */ }
   const start = text.indexOf('{');
   const end = text.lastIndexOf('}');
   if (start >= 0 && end > start) {
     const candidate = text.slice(start, end + 1);
-    try { return JSON.parse(candidate); } catch (err) { /* fall through */ }
+    try { return unwrapJson(JSON.parse(candidate)); } catch (err) { /* fall through */ }
   }
   throw httpError(502, 'The AI returned an unreadable response. Please try again.');
 }
@@ -337,6 +362,87 @@ async function callAi(system, user, maxTokens, meta) {
   }
 }
 
+function normalizeTitle(value) {
+  return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '';
+}
+
+function checkTitles(items) {
+  if (!Array.isArray(items)) {
+    return { ok: false, reason: 'The "titles" field was missing or was not an array.' };
+  }
+  if (items.length !== 3) {
+    return { ok: false, reason: 'Expected exactly 3 titles, received ' + items.length + '.' };
+  }
+  const titles = items.map(normalizeTitle);
+  if (titles.some((title) => !title)) {
+    return { ok: false, reason: 'Every title must be a non-empty string.' };
+  }
+  const distinct = new Set(titles.map((title) => title.toLowerCase()));
+  if (distinct.size !== 3) {
+    return { ok: false, reason: 'Titles must be distinct.' };
+  }
+  const lengths = titles.map((title) => title.length);
+  const invalid = lengths.filter((length) => length < 40 || length > 65);
+  if (invalid.length) {
+    return {
+      ok: false,
+      reason: 'Each title must be 40-65 characters. Received lengths: ' + lengths.join(', ') + '.'
+    };
+  }
+  return { ok: true, titles, lengths };
+}
+
+function logTitleFailure(action, field, titles, check, result) {
+  const list = Array.isArray(titles) ? titles : [];
+  logAiFailure('validation', new Error(check.reason), {
+    action: action || '',
+    field: field || '',
+    titleType: Array.isArray(titles) ? 'array' : typeof titles,
+    titleCount: list.length,
+    titleLengths: list.map((title) => (typeof title === 'string' ? normalizeTitle(title).length : null)),
+    responseKeys: result && typeof result === 'object' && !Array.isArray(result) ? Object.keys(result).slice(0, 20) : []
+  });
+}
+
+function titleCorrectionPrompt(previous, check) {
+  const list = Array.isArray(previous) && previous.length
+    ? previous.map((title, index) => {
+      const text = normalizeTitle(title);
+      return (index + 1) + '. ' + (text ? '"' + clip(text, 120) + '" (' + text.length + ' chars)' : '[empty or not a string]');
+    }).join('\n')
+    : '(missing)';
+  return [
+    'CORRECTION REQUIRED:',
+    'The previous JSON failed title validation: ' + check.reason,
+    'Previous titles:',
+    list,
+    '',
+    'Return the complete JSON object again. Keep every other field, but replace the "titles" field with exactly 3 distinct, non-empty title options.',
+    'Each title must be 40-65 characters after trimming, include the exact focus keyword, and avoid clickbait or false claims.',
+    'Do not return more or fewer than 3 titles, and do not reuse an invalid or duplicate title.'
+  ].join('\n');
+}
+
+async function callAiWithTitleRetry(system, prompt, maxTokens, meta) {
+  let result = await callAi(system, prompt, maxTokens, meta);
+  let check = checkTitles(result && result.titles);
+  if (check.ok) return result;
+
+  logTitleFailure(meta && meta.action, meta && meta.field, result && result.titles, check, result);
+  const correction = titleCorrectionPrompt(result && result.titles, check);
+  result = await callAi(system, prompt + '\n\n' + correction, maxTokens, Object.assign({}, meta || {}, {
+    retry: 'title-validation'
+  }));
+  check = checkTitles(result && result.titles);
+  if (!check.ok) {
+    const error = httpError(502, 'The AI did not return 3 valid title options after retrying. Please try again.');
+    error.validation = check;
+    throw error;
+  }
+  result.titles = check.titles;
+  return result;
+}
+
 function outlinePrompt(context, posts) {
   return [
     'TASK: Create a blog outline and its initial SEO fields.',
@@ -454,20 +560,29 @@ function enforceActions(action, result, field) {
   if (!result || typeof result !== 'object' || Array.isArray(result)) {
     throw httpError(502, 'The AI returned an unexpected data shape. Please try again.');
   }
-  const titleOptions = (items) => Array.isArray(items) && items.length === 3
-    && items.every((title) => typeof title === 'string' && title.trim().length >= 40 && title.trim().length <= 65);
+  const requireTitles = () => {
+    const check = checkTitles(result.titles);
+    if (!check.ok) {
+      logTitleFailure(action, field, result.titles, check, result);
+      throw httpError(502, 'The AI did not return 3 valid title options. Please try again.');
+    }
+    result.titles = check.titles;
+  };
   if (action === 'outline') {
     if (!Array.isArray(result.outline) || result.outline.length < 5 || result.outline.length > 8) throw httpError(502, 'The AI did not return a 5-8 section outline. Please try again.');
-    if (!titleOptions(result.titles)) throw httpError(502, 'The AI did not return 3 valid title options. Please try again.');
+    requireTitles();
   }
-  if (action === 'seo' && (!titleOptions(result.titles) || !Array.isArray(result.faqs) || result.faqs.length < 3 || result.faqs.length > 5)) {
-    throw httpError(502, 'The AI did not return title options and FAQs. Please try again.');
+  if (action === 'seo') {
+    if (!Array.isArray(result.faqs) || result.faqs.length < 3 || result.faqs.length > 5) {
+      throw httpError(502, 'The AI did not return title options and FAQs. Please try again.');
+    }
+    requireTitles();
   }
   if (action === 'write') {
     if (!result.content_md || String(result.content_md).trim().length < 100) throw httpError(502, 'The AI did not return a full blog. Please try again.');
   }
-  if (action === 'field' && field === 'title' && !titleOptions(result.titles)) {
-    throw httpError(502, 'The AI did not return 3 valid title options. Please try again.');
+  if (action === 'field' && field === 'title') {
+    requireTitles();
   }
   if (action === 'field' && field !== 'title' && !(field in result)) {
     throw httpError(502, 'The AI did not return the requested field. Please try again.');
@@ -504,7 +619,7 @@ module.exports = async function handler(req, res) {
         return sendJson(res, 400, { error: 'Add 3 to 5 real experience notes before generating an outline.' });
       }
       const posts = await getPublishedPosts();
-      const result = await callAi(systemPrompt(), outlinePrompt(context, posts), 1800, { action });
+      const result = await callAiWithTitleRetry(systemPrompt(), outlinePrompt(context, posts), 1800, { action });
       return sendJson(res, 200, { ok: true, data: enforceActions(action, result) });
     }
 
@@ -521,7 +636,7 @@ module.exports = async function handler(req, res) {
 
     if (action === 'seo') {
       const posts = await getPublishedPosts();
-      const result = await callAi(systemPrompt(), seoPrompt(context, posts), 1800, { action });
+      const result = await callAiWithTitleRetry(systemPrompt(), seoPrompt(context, posts), 1800, { action });
       return sendJson(res, 200, { ok: true, data: enforceActions(action, result) });
     }
 
@@ -535,7 +650,9 @@ module.exports = async function handler(req, res) {
         return sendJson(res, 400, { error: 'Add 3 to 5 real experience notes before writing the full blog.' });
       }
       const posts = await getPublishedPosts();
-      const result = await callAi(systemPrompt(), fieldPrompt(field, context, posts), field === 'content_md' ? 5000 : 1400, { action, field });
+      const result = field === 'title'
+        ? await callAiWithTitleRetry(systemPrompt(), fieldPrompt(field, context, posts), 1400, { action, field })
+        : await callAi(systemPrompt(), fieldPrompt(field, context, posts), field === 'content_md' ? 5000 : 1400, { action, field });
       return sendJson(res, 200, { ok: true, data: enforceActions(action, result, field) });
     }
 
