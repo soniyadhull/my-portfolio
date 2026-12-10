@@ -21,6 +21,9 @@ const adminApp = document.getElementById('adminApp');
 const loginForm = document.getElementById('loginForm');
 const loginError = document.getElementById('loginError');
 const loginBtn = document.getElementById('loginBtn');
+const passwordInput = document.getElementById('loginPassword');
+const passwordToggle = document.getElementById('passwordToggle');
+const passwordToggleIcon = document.getElementById('passwordToggleIcon');
 const logoutBtn = document.getElementById('logoutBtn');
 const hamburger = document.getElementById('hamburger');
 const sidebar = document.getElementById('sidebar');
@@ -297,7 +300,16 @@ async function checkAdminAccess() {
   }
 }
 
+function setPasswordVisibility(visible) {
+  passwordInput.type = visible ? 'text' : 'password';
+  passwordToggle.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
+  passwordToggle.setAttribute('aria-pressed', String(visible));
+  passwordToggle.title = visible ? 'Hide password' : 'Show password';
+  passwordToggleIcon.setAttribute('href', visible ? '#i-eye-off' : '#i-eye');
+}
+
 function showLoginScreen() {
+  setPasswordVisibility(false);
   loginScreen.hidden = false;
   adminApp.hidden = true;
   document.body.style.overflow = 'hidden';
@@ -312,6 +324,10 @@ function hideLoginScreen() {
 // ============================================================
 // Login / Logout
 // ============================================================
+passwordToggle.addEventListener('click', () => {
+  setPasswordVisibility(passwordInput.type === 'password');
+});
+
 loginForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   if (loginBtn.disabled) return;
