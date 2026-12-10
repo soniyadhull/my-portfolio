@@ -343,6 +343,14 @@ Keep it short and concrete.
 
 **Log**
 
+### 2026-12-10 (Premium dark admin theme)
+- Done: Restyled both admin surfaces with a premium dark dashboard theme: deep navy/charcoal page backgrounds, slate sidebar, light headings and readable muted text, violet/blue accents, dark cards/forms/tables/modals, subtle borders/shadows/hover states, and dark native controls/scrollbars. Blog Admin uses the same palette and component styling.
+- Changed: `admin.css`, `blog-admin.css`, `admin.html` (cache-busting query only: `admin.css?v=5`, `blog-admin.css?v=3`), `admin.js` (approved visual icon mappings), `agent.md`; dark review screenshots captured in `screenshots/admin-ui-dark/` and intentionally excluded from the commit.
+- Preserved: Existing uncommitted admin redesign work was kept. No auth, Supabase, database, API, Blog Agent, publishing or admin logic was changed.
+- Tested: 39/39 tests pass; `node --check admin.js/blog-admin.js`; CSS brace balance; no light backgrounds found in visible admin/blog sections; all 11 admin sections open with matching nav/active state; mobile hamburger opens sidebar with no horizontal overflow; login, desktop/tablet/mobile dashboard and blog editor screenshots captured.
+- Pending / Next: Verify the Vercel deployment and hard-reload `/admin.html` so `admin.css?v=5` / `blog-admin.css?v=3` replace cached styles.
+- Notes: Browser screenshots use a forced visual state with sample dashboard/blog content because this environment has no authenticated Supabase session; backend behaviour was verified by the existing test suite and was not modified.
+
 ### 2026-12-10 (Homepage personal-brand SEO)
 - Done: Retargeted the homepage title/description and Open Graph/Twitter metadata around the personal brand `Soniya Dhull Kaithal` plus digital marketing, AI and portfolio terms. Updated the hero/about copy naturally, added a visible "Where is Soniya Dhull from?" FAQ, and expanded the `Person` schema with Kaithal location/disambiguation data while keeping the existing canonical, indexability, social image and profile links unchanged.
 - Changed: `index.html`, `agent.md`.

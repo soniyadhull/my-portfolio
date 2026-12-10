@@ -1746,10 +1746,10 @@ function renderMessages(messages) {
       <td>
         <div class="table-actions">
           <button class="btn btn--icon btn--toggle-read" aria-label="${msg.is_read ? 'Mark unread' : 'Mark read'}">
-            <svg class="ic"><use href="#i-${msg.is_read ? 'up' : 'download'}"/></svg>
+            <svg class="ic"><use href="#i-${msg.is_read ? 'mail-open' : 'mail'}"/></svg>
           </button>
           <a href="mailto:${escapeHtml(msg.email)}?subject=Re:%20Portfolio%20message&body=${encodeURIComponent('Hi ' + msg.name + ',\n\n')}" class="btn btn--icon" aria-label="Reply via email"><svg class="ic"><use href="#i-mail"/></svg></a>
-          <button class="btn btn--icon btn--danger btn--delete-msg" aria-label="Delete message"><svg class="ic"><use href="#i-up"/></svg></button>
+          <button class="btn btn--icon btn--danger btn--delete-msg" aria-label="Delete message"><svg class="ic"><use href="#i-trash"/></svg></button>
         </div>
       </td>
     </tr>
