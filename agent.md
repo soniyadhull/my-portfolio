@@ -343,6 +343,14 @@ Keep it short and concrete.
 
 **Log**
 
+### 2026-12-10 (Homepage personal-brand SEO)
+- Done: Retargeted the homepage title/description and Open Graph/Twitter metadata around the personal brand `Soniya Dhull Kaithal` plus digital marketing, AI and portfolio terms. Updated the hero/about copy naturally, added a visible "Where is Soniya Dhull from?" FAQ, and expanded the `Person` schema with Kaithal location/disambiguation data while keeping the existing canonical, indexability, social image and profile links unchanged.
+- Changed: `index.html`, `agent.md`.
+- Fixed: Homepage previously had no visible Kaithal/location context and the Person schema did not identify the portfolio's location. The FAQ controls/IDs were renumbered consistently after adding the new question.
+- Tested: 39/39 tests pass; JSON-LD parses with `Person, WebSite, ProfilePage, ItemList, FAQPage`; title is 59 characters, meta description 139 characters; homepage remains indexable; canonical is correct; FAQ controls and IDs match; `git diff --check` clean.
+- Pending / Next: Review the live rendered page after deploy, then request indexing in Google Search Console for `/`; submit `sitemap.xml` under Sitemaps if not already submitted.
+- Notes: `robots.txt`, dynamic sitemap, canonical URLs and blog rendering were already correct and were not changed. Blog listing/indexable posts remain indexable; admin stays noindex. Admin redesign files remain uncommitted and untouched.
+
 ### 2026-12-10 (Blog Agent title validation retry)
 - Done: Made title parsing/handling robust for Gemini OpenAI-compatible responses. `extractMessageContent` now handles string content, text-part arrays, content objects, legacy `choices[0].text`, and native candidate parts; `parseAiJson` unwraps double-encoded JSON. Title validation now requires exactly 3 distinct, non-empty strings, each 40-65 characters after whitespace normalization. If titles fail validation, the AI is retried once with a correction prompt listing the invalid lengths; if still invalid, the request fails with a clear 502 instead of silently accepting bad titles. Validation logs include title type/count/lengths and response keys, never title text or secrets.
 - Changed: `api/blog-agent.js`, `tests/blog-agent.test.js` (5 realistic Gemini/title regression tests), `agent.md`.
