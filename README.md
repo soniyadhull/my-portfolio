@@ -75,11 +75,33 @@ server-side rendering.
    **Storage** (public, 2 MB, same MIME types) and re-run the setup SQL.
 2. Add these **Vercel environment variables** (Project → Settings → Environment
    Variables), then redeploy:
-   - `AI_API_KEY` — **required**; OpenAI or any OpenAI-compatible provider key.
-   - `AI_API_URL` — optional; defaults to `https://api.openai.com/v1/chat/completions`.
+   - `AI_API_KEY` — **required**; OpenAI, Gemini, or any OpenAI-compatible
+     provider key.
+   - `AI_API_URL` — optional; defaults to
+     `https://api.openai.com/v1/chat/completions`.
    - `AI_MODEL` — optional; defaults to `gpt-4o-mini`.
    - `AI_JSON_MODE` — optional; set to `false` if your provider rejects
      `response_format: { type: "json_object" }`.
+   - `AI_TIMEOUT_MS` — optional; default `55000`. Keeps the AI request below
+     the Vercel function limit and returns a clear 504 instead of a generic 500.
+   - `AI_REASONING_EFFORT` — optional; `low`, `medium`, or `high` for Gemini 3
+     models on `googleapis.com`. Defaults to `low` there for faster drafts;
+     set `medium` or `high` for deeper reasoning. The endpoint adds matching
+     token headroom so thinking does not truncate the JSON. Ignored for OpenAI.
+
+   Gemini free-tier example:
+
+   ```text
+   AI_API_URL=https://generativelanguage.googleapis.com/v1beta/openai/chat/completions
+   AI_MODEL=gemini-3.8-flash
+   AI_JSON_MODE=true
+   AI_REASONING_EFFORT=low
+   ```
+
+   AI failures are logged to Vercel Functions logs as
+   `[blog-agent] AI request failed` with the action, model, host, provider
+   status and elapsed time. API keys, auth headers and prompt bodies are never
+   logged.
    - `SITE_URL` — optional; defaults to the current production site origin.
    - `SUPABASE_URL`, `SUPABASE_ANON_KEY` — optional; fall back to the public
      values in `config.js`.
@@ -125,7 +147,9 @@ node scripts/verify-ai.js         # real AI provider call; BLOCKED without AI_AP
 
 `verify-ai.js` mocks only Supabase auth/REST and sends the actual request to the
 configured AI provider, so a PASS means the real AI path works. A `BLOCKED`
-result means no key was set and nothing was sent to a provider.
+result means no key was set and nothing was sent to a provider. A `FAIL` result
+now includes the provider status and message (for example
+`AI provider error (400): Please pass a valid API key`) without exposing the key.
 
 ## Deployment
 

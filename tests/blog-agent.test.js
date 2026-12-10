@@ -5,6 +5,7 @@
 // For a real provider check run: node scripts/verify-ai.js (needs AI_API_KEY).
 
 process.env.AI_API_KEY = 'mock-key-for-tests';
+process.env.AI_TIMEOUT_MS = '100';
 process.env.BLOG_ADMIN_EMAIL = 'soniyadhull09@gmail.com';
 process.env.SUPABASE_URL = 'https://example.supabase.co';
 process.env.SUPABASE_ANON_KEY = 'test-anon-key';
@@ -21,7 +22,7 @@ function jsonResponse(body, status) {
   });
 }
 
-function startMock(t) {
+function startMock(t, aiResponder) {
   const original = global.fetch;
   global.fetch = async (url, options) => {
     const target = String(url);
@@ -33,6 +34,7 @@ function startMock(t) {
     }
     if (target.includes('/rest/v1/blogs')) return jsonResponse([]);
     if (target.includes('/chat/completions')) {
+      if (aiResponder) return aiResponder(target, options);
       return jsonResponse({
         choices: [{
           message: {
@@ -146,4 +148,43 @@ test('rejects unknown AI actions and unknown fields', async (t) => {
   assert.equal(action.status, 400);
   const field = await call({ action: 'field', field: 'password', blog: BLOG });
   assert.equal(field.status, 400);
+});
+
+test('surfaces Gemini array provider errors instead of dropping the message (MOCK AI)', async (t) => {
+  startMock(t, () => jsonResponse([{
+    error: { code: 400, message: 'Please pass a valid API key', status: 'INVALID_ARGUMENT' }
+  }], 400));
+  const result = await call({ action: 'outline', blog: BLOG });
+  assert.equal(result.status, 502);
+  assert.match(result.data.error, /Please pass a valid API key/);
+  assert.match(result.data.error, /400/);
+});
+
+test('treats a provider error inside HTTP 200 as a failure (MOCK AI)', async (t) => {
+  startMock(t, () => jsonResponse({ error: { message: 'Quota exhausted for this model' } }, 200));
+  const result = await call({ action: 'seo', blog: BLOG });
+  assert.equal(result.status, 502);
+  assert.match(result.data.error, /Quota exhausted/);
+});
+
+test('maps an AI timeout to 504 instead of a generic 500 (MOCK AI)', async (t) => {
+  startMock(t, (target, options) => new Promise((resolve, reject) => {
+    options.signal.addEventListener('abort', () => {
+      const error = new Error('The operation was aborted.');
+      error.name = 'AbortError';
+      reject(error);
+    });
+  }));
+  const result = await call({ action: 'outline', blog: BLOG });
+  assert.equal(result.status, 504);
+  assert.match(result.data.error, /did not respond in time/);
+});
+
+test('reports truncated AI output clearly (MOCK AI)', async (t) => {
+  startMock(t, () => jsonResponse({
+    choices: [{ message: { content: '{"titles":' }, finish_reason: 'length' }]
+  }, 200));
+  const result = await call({ action: 'outline', blog: BLOG });
+  assert.equal(result.status, 502);
+  assert.match(result.data.error, /cut off/);
 });

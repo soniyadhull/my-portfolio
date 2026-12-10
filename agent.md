@@ -343,6 +343,22 @@ Keep it short and concrete.
 
 **Log**
 
+### 2026-12-09 (Blog Agent Gemini diagnostics/fix)
+- Done: Hardened the OpenAI-compatible AI path for the Gemini free tier. `api/blog-agent.js` now trims AI env values, validates `AI_API_URL`, parses Gemini's array-shaped error bodies and HTTP-200 error objects, preserves provider messages, handles truncated `finish_reason: "length"` output, and maps timeouts to 504 instead of a generic 500. Added redacted failure logs with action/model/host/status/timing only — never keys, headers or prompts. Added optional `AI_TIMEOUT_MS` (default 55000), Google-only `AI_REASONING_EFFORT` (defaults to `low` for faster Gemini drafts), and matching thinking-token headroom so Gemini reasoning does not truncate the JSON.
+- Changed: `api/blog-agent.js`, `api/_lib.js` (per-call timeout support), `tests/blog-agent.test.js` (4 regression tests), `README.md` (Gemini env example + logging/timeout notes), `agent.md`.
+- Fixed: Gemini 400 array errors previously became `AI provider error (400)` with no cause; they now show the provider message. Timeouts no longer appear as the generic blog AI 500.
+- Tested: 34/34 tests pass; `node --check` on all changed JS; real Gemini invalid-key call returns `502 {"error":"AI provider error (400): Please pass a valid API key"}`. No real successful Gemini call was possible without a valid key.
+- Pending / Next: Deploy the changed API files and set/redeploy Vercel env (`AI_TIMEOUT_MS=55000`, optional `AI_REASONING_EFFORT=low`). Check Functions logs for `[blog-agent] AI request failed` if the live 500 persists; the exact production trigger is still unconfirmed without logs.
+- Notes: Admin UI redesign remains uncommitted and untouched. No secrets logged. Timeout was the only locally reproduced exact generic-500 path.
+
+### 2026-12-09 (Admin UI/UX redesign)
+- Done: Rebuilt `admin.css` as a premium light dashboard (calm `#f5f6fb` page, white surfaces, dark slate text, indigo/violet accents); clearer sidebar with soft active pill + left indicator; improved stat cards, quick actions, buttons, tabs, forms, list editors, tables, modals and login card; responsive desktop/tablet/mobile layouts.
+- Changed: `admin.css` (full restyle), `admin.html` (Lucide icon sprite: dashboard, messages, mail, skills, tools, projects, education, FAQ, blog; real trash/chevron/mail-open icons for actions), `admin.js` (message toggle/delete icons only), `blog-admin.css` (theme-alignment overrides so Blog Admin matches), cache-busting `admin.css?v=4` + `blog-admin.css?v=2`.
+- Fixed: delete buttons no longer use the up-arrow icon; move-down uses a down chevron; removed the forced-transparent stat icon override; corrected double topbar spacing on tablet/mobile; topbar title now truncates safely.
+- Tested: 30/30 tests pass; `node --check admin.js/blog-admin.js`; CSS brace balance; every `#i-*` use has a symbol; all 47 static `getElementById`/`#id` refs exist; headless audit of all 11 admin sections (heights + visible controls) with no uncaught errors; DOM computed-style probe confirms palette/contrast; screenshots in `screenshots/admin-ui/` (desktop/tablet/mobile dashboard, blog editor, login).
+- Pending / Next: Review screenshots, hard-reload `/admin.html` after deploy, then commit/push/deploy only when approved.
+- Notes: No auth, Supabase, API, route, schema or data logic changed. Screenshots are untracked local artifacts.
+
 ### 2026-12-08 (Blog production-readiness, local)
 - Done: Added a real `/admin/blog` deep link (rewrite + `openSectionFromRoute`/`syncSectionHash` in `admin.js`), trailing-slash rewrites, and made admin/blog asset paths absolute so deep routes load correctly. Added routes, AI-auth and SSR-visibility tests, read-only Supabase/AI verification scripts, and README setup/test notes.
 - Changed: `vercel.json` (`/admin/blog`, `/admin/blog/`, `/blog/` rewrites), `admin.html`, `blog.html` (absolute asset paths), `README.md`, added `tests/routes.test.js`, `tests/blog-agent.test.js`, `scripts/verify-supabase.js`, `scripts/verify-ai.js`; extended `tests/blog-public.test.js` with FAQPage JSON-LD and SSR visibility cases.

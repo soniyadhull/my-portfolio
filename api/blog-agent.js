@@ -9,10 +9,12 @@ const {
   parseBody
 } = require('./_lib');
 
-const AI_API_KEY = process.env.AI_API_KEY || '';
-const AI_API_URL = process.env.AI_API_URL || 'https://api.openai.com/v1/chat/completions';
-const AI_MODEL = process.env.AI_MODEL || 'gpt-4o-mini';
-const AI_JSON_MODE = process.env.AI_JSON_MODE !== 'false';
+const AI_API_KEY = String(process.env.AI_API_KEY || '').trim();
+const AI_API_URL = String(process.env.AI_API_URL || 'https://api.openai.com/v1/chat/completions').trim();
+const AI_MODEL = String(process.env.AI_MODEL || 'gpt-4o-mini').trim();
+const AI_JSON_MODE = String(process.env.AI_JSON_MODE || 'true').toLowerCase() !== 'false';
+const AI_REASONING_EFFORT = String(process.env.AI_REASONING_EFFORT || '').trim();
+const AI_TIMEOUT_MS = Number(process.env.AI_TIMEOUT_MS || 55000);
 const MAX_CONTENT_CHARS = 16000;
 
 const FIELD_SCHEMAS = {
@@ -38,6 +40,50 @@ function httpError(status, message) {
 
 function clip(value, max) {
   return String(value == null ? '' : value).slice(0, max);
+}
+
+function redact(value) {
+  return String(value == null ? '' : value)
+    .replace(/sk-[A-Za-z0-9_-]{6,}/g, 'sk-***')
+    .replace(/AIza[A-Za-z0-9_-]{10,}/g, 'AIza***')
+    .replace(/Bearer\s+[^\s]+/gi, 'Bearer ***');
+}
+
+function safeHost(value) {
+  try { return new URL(value).host; } catch (err) { return 'invalid-url'; }
+}
+
+function isValidHttpUrl(value) {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch (err) {
+    return false;
+  }
+}
+
+function providerError(data) {
+  const payload = Array.isArray(data) ? data[0] : data;
+  const raw = payload && payload.error;
+  if (!raw) return null;
+  const error = Array.isArray(raw) ? raw[0] : raw;
+  if (!error) return null;
+  if (typeof error === 'string') return { message: clip(error, 500), code: '', state: '' };
+  return {
+    message: clip(error.message || error.status || 'AI provider error', 500),
+    code: clip(error.code || '', 40),
+    state: clip(error.status || '', 80)
+  };
+}
+
+function logAiFailure(stage, err, details) {
+  const safe = Object.assign({
+    stage,
+    name: err && err.name ? err.name : 'Error',
+    message: redact(err && err.message ? err.message : err)
+  }, details || {});
+  if (err && err.cause) safe.cause = redact(err.cause.code || err.cause.message || 'unknown');
+  console.error('[blog-agent] AI request failed ' + JSON.stringify(safe));
 }
 
 function cleanString(value, max) {
@@ -167,11 +213,23 @@ function parseAiJson(content) {
   throw httpError(502, 'The AI returned an unreadable response. Please try again.');
 }
 
-async function callAi(system, user, maxTokens) {
+async function callAi(system, user, maxTokens, meta) {
+  const details = meta || {};
   if (!AI_API_KEY) {
     throw httpError(503, 'AI is not configured yet. Add AI_API_KEY to the Vercel environment variables.');
   }
+  if (!isValidHttpUrl(AI_API_URL)) {
+    throw httpError(503, 'AI_API_URL is not a valid HTTP or HTTPS URL. Check the Vercel environment variable.');
+  }
+  if (!AI_MODEL) {
+    throw httpError(503, 'AI_MODEL is empty. Check the Vercel environment variable.');
+  }
 
+  const google = /(^|\.)googleapis\.com$/i.test(safeHost(AI_API_URL));
+  const reasoningEffort = AI_REASONING_EFFORT || 'low';
+  const thinkingReserve = google
+    ? ({ low: 1024, medium: 8192, high: 24576 }[reasoningEffort.toLowerCase()] || 1024)
+    : 0;
   const body = {
     model: AI_MODEL,
     messages: [
@@ -179,23 +237,50 @@ async function callAi(system, user, maxTokens) {
       { role: 'user', content: user }
     ],
     temperature: 0.6,
-    max_tokens: maxTokens || 1400
+    max_tokens: (maxTokens || 1400) + thinkingReserve
   };
   if (AI_JSON_MODE) body.response_format = { type: 'json_object' };
+  if (google) body.reasoning_effort = reasoningEffort;
 
   async function request(payload) {
-    const response = await fetchWithTimeout(AI_API_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: 'Bearer ' + AI_API_KEY
-      },
-      body: JSON.stringify(payload)
-    });
-    const text = await response.text();
+    const startedAt = Date.now();
+    let response;
+    try {
+      response = await fetchWithTimeout(AI_API_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + AI_API_KEY
+        },
+        body: JSON.stringify(payload)
+      }, AI_TIMEOUT_MS);
+    } catch (err) {
+      const elapsedMs = Date.now() - startedAt;
+      logAiFailure('network', err, Object.assign({}, details, {
+        model: AI_MODEL,
+        host: safeHost(AI_API_URL),
+        elapsedMs
+      }));
+      if (err && err.name === 'AbortError') {
+        throw httpError(504, 'The AI provider did not respond in time. Try again or use a faster model.');
+      }
+      throw httpError(502, 'Could not reach the AI provider. Check AI_API_URL and your network, then try again.');
+    }
+
+    let text = '';
+    try { text = await response.text(); } catch (err) {
+      logAiFailure('read', err, Object.assign({}, details, {
+        model: AI_MODEL,
+        host: safeHost(AI_API_URL),
+        providerStatus: response.status,
+        elapsedMs: Date.now() - startedAt
+      }));
+      throw httpError(502, 'The AI provider response could not be read. Please try again.');
+    }
+
     let data = null;
     try { data = text ? JSON.parse(text) : null; } catch (err) { data = null; }
-    return { response, data, text };
+    return { response, data, text, elapsedMs: Date.now() - startedAt };
   }
 
   let result = await request(body);
@@ -204,15 +289,52 @@ async function callAi(system, user, maxTokens) {
     delete retry.response_format;
     result = await request(retry);
   }
-  if (!result.response.ok) {
-    const providerMessage = result.data && result.data.error
-      ? (result.data.error.message || result.data.error)
-      : 'AI provider error (' + result.response.status + ')';
-    throw httpError(502, clip(providerMessage, 500));
+
+  const provider = providerError(result.data);
+  if (!result.response.ok || provider) {
+    const providerStatus = result.response.status;
+    const message = provider && provider.message ? provider.message : 'AI provider error (' + providerStatus + ')';
+    logAiFailure('provider', new Error(message), Object.assign({}, details, {
+      model: AI_MODEL,
+      host: safeHost(AI_API_URL),
+      providerStatus,
+      providerCode: provider && provider.code,
+      providerState: provider && provider.state,
+      elapsedMs: result.elapsedMs
+    }));
+    throw httpError(502, 'AI provider error (' + providerStatus + '): ' + clip(redact(message), 400));
   }
+
+  const choice = result.data && result.data.choices && result.data.choices[0];
   const content = extractMessageContent(result.data);
-  if (!content) throw httpError(502, 'The AI returned an empty response. Please try again.');
-  return parseAiJson(content);
+  if (!content) {
+    const finishReason = choice && choice.finish_reason;
+    logAiFailure('empty', new Error('The AI returned no message content.'), Object.assign({}, details, {
+      model: AI_MODEL,
+      host: safeHost(AI_API_URL),
+      finishReason,
+      elapsedMs: result.elapsedMs
+    }));
+    if (finishReason === 'length') {
+      throw httpError(502, 'The AI response was cut off before the JSON was complete. Try again or use a faster model.');
+    }
+    throw httpError(502, 'The AI returned an empty response. Please try again.');
+  }
+  try {
+    return parseAiJson(content);
+  } catch (err) {
+    logAiFailure('parse', err, Object.assign({}, details, {
+      model: AI_MODEL,
+      host: safeHost(AI_API_URL),
+      finishReason: choice && choice.finish_reason,
+      contentLength: content.length,
+      elapsedMs: result.elapsedMs
+    }));
+    if (choice && choice.finish_reason === 'length') {
+      throw httpError(502, 'The AI response was cut off before the JSON was complete. Try again or use a faster model.');
+    }
+    throw err;
+  }
 }
 
 function outlinePrompt(context, posts) {
@@ -359,6 +481,8 @@ module.exports = async function handler(req, res) {
     return sendJson(res, 405, { error: 'Method not allowed.' });
   }
 
+  let action = '';
+  let field = '';
   try {
     const authorization = req.headers.authorization || '';
     const token = authorization.startsWith('Bearer ') ? authorization.slice(7).trim() : '';
@@ -371,7 +495,7 @@ module.exports = async function handler(req, res) {
     }
 
     const body = parseBody(req);
-    const action = cleanString(body.action, 30);
+    action = cleanString(body.action, 30);
     const blog = sanitizeBlog(body.blog || body.input || {});
     const context = contextText(blog);
 
@@ -380,7 +504,7 @@ module.exports = async function handler(req, res) {
         return sendJson(res, 400, { error: 'Add 3 to 5 real experience notes before generating an outline.' });
       }
       const posts = await getPublishedPosts();
-      const result = await callAi(systemPrompt(), outlinePrompt(context, posts), 1800);
+      const result = await callAi(systemPrompt(), outlinePrompt(context, posts), 1800, { action });
       return sendJson(res, 200, { ok: true, data: enforceActions(action, result) });
     }
 
@@ -391,18 +515,18 @@ module.exports = async function handler(req, res) {
       if (!blog.outline_approved) return sendJson(res, 400, { error: 'Approve the outline before writing the full blog.' });
       if (!blog.outline.length && !blog.outline_text) return sendJson(res, 400, { error: 'Generate or write an outline first.' });
       const posts = await getPublishedPosts();
-      const result = await callAi(systemPrompt(), writePrompt(context, posts), 5000);
+      const result = await callAi(systemPrompt(), writePrompt(context, posts), 5000, { action });
       return sendJson(res, 200, { ok: true, data: enforceActions(action, result) });
     }
 
     if (action === 'seo') {
       const posts = await getPublishedPosts();
-      const result = await callAi(systemPrompt(), seoPrompt(context, posts), 1800);
+      const result = await callAi(systemPrompt(), seoPrompt(context, posts), 1800, { action });
       return sendJson(res, 200, { ok: true, data: enforceActions(action, result) });
     }
 
     if (action === 'field') {
-      const field = cleanString(body.field, 40);
+      field = cleanString(body.field, 40);
       if (!FIELD_SCHEMAS[field]) return sendJson(res, 400, { error: 'Unknown field to regenerate.' });
       if (field === 'content_md' && !blog.outline_approved) {
         return sendJson(res, 400, { error: 'Approve the outline before regenerating the full blog.' });
@@ -411,17 +535,20 @@ module.exports = async function handler(req, res) {
         return sendJson(res, 400, { error: 'Add 3 to 5 real experience notes before writing the full blog.' });
       }
       const posts = await getPublishedPosts();
-      const result = await callAi(systemPrompt(), fieldPrompt(field, context, posts), field === 'content_md' ? 5000 : 1400);
+      const result = await callAi(systemPrompt(), fieldPrompt(field, context, posts), field === 'content_md' ? 5000 : 1400, { action, field });
       return sendJson(res, 200, { ok: true, data: enforceActions(action, result, field) });
     }
 
     return sendJson(res, 400, { error: 'Unknown AI action.' });
   } catch (err) {
-    const status = err.status || 500;
-    return sendJson(res, status, {
-      error: status >= 500 && !err.status
-        ? 'The blog AI ran into a problem. Please try again.'
-        : err.message
-    });
+    const known = Boolean(err.status);
+    const status = err.status || (err && err.name === 'AbortError' ? 504 : 500);
+    if (!known) logAiFailure('handler', err, { action, field });
+    const message = known
+      ? err.message
+      : (status === 504
+        ? 'A backend request timed out. Please try again.'
+        : 'The blog AI ran into a problem. Please try again.');
+    return sendJson(res, status, { error: message });
   }
 };

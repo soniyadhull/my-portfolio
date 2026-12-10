@@ -15,9 +15,11 @@ function absoluteUrl(value) {
   return safe;
 }
 
-async function fetchWithTimeout(url, options) {
+async function fetchWithTimeout(url, options, timeoutMs) {
+  const requested = Number(timeoutMs);
+  const limit = Number.isFinite(requested) && requested > 0 ? requested : REQUEST_TIMEOUT;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
+  const timer = setTimeout(() => controller.abort(), limit);
   try {
     return await fetch(url, { ...(options || {}), signal: controller.signal });
   } finally {
