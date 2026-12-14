@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Outfit:wght@400;500;600;700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="/admin.css?v=6" />
-<link rel="stylesheet" href="/blog-admin.css?v=3" />
+<link rel="stylesheet" href="/blog-admin.css?v=4" />
 </head>
 <body>
 
@@ -950,10 +950,12 @@
                   <div class="blog-card-head">
                     <h3>Draft</h3>
                     <div class="blog-card-head__actions">
+                      <button type="button" class="btn btn--solid btn--sm" id="blogAutoBtn" title="Generate outline, full blog and SEO fields, then save as a draft">Auto Blog Generate</button>
                       <button type="button" class="btn btn--outline btn--sm" id="blogOutlineBtn">Generate Outline</button>
                       <button type="button" class="btn btn--outline btn--sm" id="blogWriteBtn">Write Full Blog</button>
                     </div>
                   </div>
+                  <div class="blog-auto-progress" id="blogAutoProgress" role="status" aria-live="polite" hidden></div>
                   <div class="blog-title-options" id="blogTitleOptions" hidden>
                     <p class="blog-mini-label">AI title options — click one to use it</p>
                     <div id="blogTitleOptionsList"></div>

@@ -27,7 +27,7 @@ function cacheDom() {
     'blogCoverPlaceholder', 'blogImageAlt', 'blogImageAltSeo', 'blogImageNote', 'blogTitleOptions', 'blogTagSuggestions',
     'blogTitleOptionsList', 'blogTitle', 'blogTitleCount', 'blogSlug', 'blogSlugState', 'blogCanonical',
     'blogOutline', 'blogOutlineState', 'blogOutlineBtn', 'blogApproveOutlineBtn', 'blogContent',
-    'blogWordInfo', 'blogWriteBtn', 'blogRegenContentBtn', 'blogFillSeoBtn', 'blogFillSeoBtn2',
+    'blogWordInfo', 'blogWriteBtn', 'blogAutoBtn', 'blogAutoProgress', 'blogRegenContentBtn', 'blogFillSeoBtn', 'blogFillSeoBtn2',
     'blogCheckBtnSide', 'blogStepOutline', 'blogStepWrite', 'blogScoreBadge', 'blogScoreBadge2',
     'blogScoreBar', 'blogScoreBar2', 'blogChecklist', 'blogPublishHint', 'blogFacts', 'blogFactsChecked',
     'blogFactsCheckedSeo', 'blogMetaTitle', 'blogMetaTitleCount', 'blogMetaDescription',
@@ -165,10 +165,19 @@ function friendlyError(err) {
   return message;
 }
 
+function setAutoProgress(message, state) {
+  if (!el.blogAutoProgress) return;
+  const text = String(message || '').trim();
+  el.blogAutoProgress.hidden = !text;
+  el.blogAutoProgress.textContent = text;
+  el.blogAutoProgress.classList.toggle('is-success', state === 'success');
+  el.blogAutoProgress.classList.toggle('is-error', state === 'error');
+}
+
 function setAiBusy(value) {
   aiBusy = value;
   [
-    el.blogOutlineBtn, el.blogWriteBtn, el.blogStepOutline, el.blogStepWrite, el.blogFillSeoBtn,
+    el.blogOutlineBtn, el.blogWriteBtn, el.blogAutoBtn, el.blogStepOutline, el.blogStepWrite, el.blogFillSeoBtn,
     el.blogFillSeoBtn2, el.blogRegenContentBtn
   ].forEach((button) => {
     if (button) button.disabled = value || (button === el.blogWriteBtn && !(current && current.outline_approved));
@@ -263,6 +272,7 @@ function startNewBlog() {
   current = emptyBlog();
   clearDirty();
   clearNotices();
+  setAutoProgress('');
   showEditor();
   el.blogFocusKeyword.focus();
 }
@@ -273,6 +283,7 @@ function editBlog(id) {
   current = normalizeRow(clone(found));
   clearDirty();
   clearNotices();
+  setAutoProgress('');
   showEditor();
 }
 
@@ -563,6 +574,10 @@ function refreshDerived() {
   el.blogWriteBtn.disabled = aiBusy || !current.outline_approved;
   el.blogStepWrite.disabled = aiBusy || !current.outline_approved;
   el.blogOutlineBtn.disabled = aiBusy;
+  el.blogAutoBtn.disabled = aiBusy || current.status === 'published' || current.status === 'scheduled';
+  el.blogAutoBtn.title = current.status === 'published' || current.status === 'scheduled'
+    ? 'Auto Blog Generate is available for new drafts only.'
+    : 'Generate outline, full blog and SEO fields, then save as a draft';
   el.blogStepOutline.disabled = aiBusy;
   el.blogFillSeoBtn.disabled = aiBusy;
   el.blogFillSeoBtn2.disabled = aiBusy;
@@ -683,32 +698,33 @@ function filterInternalLinks(value) {
   }).slice(0, 3);
 }
 
-function applyOutline(data) {
+function applyOutline(data, options) {
+  const replace = !!(options && options.replace);
   const titles = Array.isArray(data.titles) ? data.titles.map(String).map((title) => title.trim()).filter(Boolean).slice(0, 3) : [];
   if (titles.length) {
     current.title_options = titles;
-    if (!current.title) current.title = titles[0];
+    if (replace || !current.title) current.title = titles[0];
   }
   const slugParts = String(current.slug || '').split('-').filter(Boolean);
   const keywordSlug = BlogLib.slugify(current.focus_keyword);
   const currentSlugValid = slugParts.length >= 3 && slugParts.length <= 6
     && String(current.slug || '').toLowerCase().includes(keywordSlug)
     && !otherSlugs().includes(String(current.slug || '').toLowerCase());
-  if (data.slug && current.status !== 'published' && !currentSlugValid) {
+  if (data.slug && current.status !== 'published' && (replace || !currentSlugValid)) {
     current.slug = BlogLib.uniqueSlug(data.slug, otherSlugs());
   }
-  if (!current.meta_title && data.meta_title) current.meta_title = String(data.meta_title).trim();
-  if (!current.meta_description && data.meta_description) current.meta_description = String(data.meta_description).trim();
-  if (!current.excerpt && data.excerpt) current.excerpt = String(data.excerpt).trim();
-  if (!current.image_alt && data.image_alt) current.image_alt = String(data.image_alt).trim();
-  if (!current.tags.length && Array.isArray(data.tags)) current.tags = BlogLib.normalizeTags(data.tags);
+  if ((replace || !current.meta_title) && data.meta_title) current.meta_title = String(data.meta_title).trim();
+  if ((replace || !current.meta_description) && data.meta_description) current.meta_description = String(data.meta_description).trim();
+  if ((replace || !current.excerpt) && data.excerpt) current.excerpt = String(data.excerpt).trim();
+  if ((replace || !current.image_alt) && data.image_alt) current.image_alt = String(data.image_alt).trim();
+  if ((replace || !current.tags.length) && Array.isArray(data.tags)) current.tags = BlogLib.normalizeTags(data.tags);
   if (current.tags.length) current.tags_input = current.tags.join(', ');
   if (Array.isArray(data.outline) && data.outline.length) {
     current.outline = BlogLib.parseOutline(data.outline);
     current.outline_text = BlogLib.outlineToText(current.outline);
   }
   current.outline_approved = false;
-  mergeFacts(data.facts_to_check, false);
+  mergeFacts(data.facts_to_check, replace);
 }
 
 function applyWrite(data) {
@@ -810,6 +826,7 @@ async function fetchAi(action, field) {
 
 async function runAi(action, field, sourceButton) {
   if (aiBusy || !current) return;
+  setAutoProgress('');
   syncFromDom();
   if (!current.focus_keyword) {
     deps.showToast('Add a focus keyword first.', 'error');
@@ -850,6 +867,74 @@ async function runAi(action, field, sourceButton) {
   } catch (err) {
     console.error('Blog AI error:', err);
     deps.showToast(friendlyError(err), 'error');
+  } finally {
+    if (sourceButton) sourceButton.classList.remove('is-loading');
+    setAiBusy(false);
+  }
+}
+
+async function runAutoGenerate(sourceButton) {
+  if (aiBusy || !current) return;
+  syncFromDom();
+  if (!current.focus_keyword) {
+    deps.showToast('Add a focus keyword/topic first.', 'error');
+    el.blogFocusKeyword.focus();
+    return;
+  }
+  if (current.experience_notes.length < 3 || current.experience_notes.length > 5) {
+    deps.showToast('Add 3–5 real experience notes first.', 'error');
+    return;
+  }
+  if (current.status === 'published' || current.status === 'scheduled') {
+    deps.showToast('Auto Blog Generate is available for new drafts only.', 'error');
+    return;
+  }
+  if (current.id || current.content_md.trim()) {
+    deps.showConfirm('Replace this draft with a new auto-generated article?', () => autoGenerateNow(sourceButton));
+    return;
+  }
+  await autoGenerateNow(sourceButton);
+}
+
+async function autoGenerateNow(sourceButton) {
+  if (aiBusy || !current) return;
+  let stage = 'outline';
+  clearNotices();
+  setAutoProgress('Generating a title, outline, slug and SEO fields…');
+  setAiBusy(true);
+  if (sourceButton) sourceButton.classList.add('is-loading');
+  try {
+    const outlineData = await fetchAi('outline');
+    applyOutline(outlineData, { replace: true });
+    current.outline_approved = true;
+    markDirty();
+    renderEditor();
+    setAutoProgress('Outline ready. Writing the full article now…');
+    stage = 'write';
+    const writeData = await fetchAi('write');
+    applyWrite(writeData);
+    current.status = 'draft';
+    current.scheduled_at = null;
+    current.published_at = null;
+    markDirty();
+    renderEditor();
+    setAutoProgress('Full article ready. Saving as a draft…');
+    stage = 'save';
+    const saved = await saveBlog('save', { fromAuto: true, silent: true });
+    if (!saved) {
+      setAutoProgress('The article was generated but could not be saved as a draft. Review it and click Save Draft to retry.', 'error');
+      return;
+    }
+    setAutoProgress('Auto draft saved. Review, edit and verify every fact before publishing.', 'success');
+    deps.showToast('Auto Blog draft generated and saved. Review it before publishing.', 'success');
+  } catch (err) {
+    console.error('Auto blog generate error:', err);
+    const message = friendlyError(err);
+    const prefix = stage === 'write'
+      ? 'The outline is ready, but writing the full article failed. '
+      : stage === 'save' ? 'Saving the auto draft failed. ' : 'Auto generate stopped. ';
+    setAutoProgress(prefix + message, 'error');
+    deps.showToast(message, 'error');
   } finally {
     if (sourceButton) sourceButton.classList.remove('is-loading');
     setAiBusy(false);
@@ -936,14 +1021,15 @@ async function uploadCover(file) {
   return publicData.publicUrl;
 }
 
-async function saveBlog(mode) {
-  if (aiBusy || !current) return;
+async function saveBlog(mode, options) {
+  const opts = options || {};
+  if ((aiBusy && !opts.fromAuto) || !current) return false;
   syncFromDom();
   let status = current.status || 'draft';
 
   if (!current.title && !current.focus_keyword) {
     deps.showToast('Add a title or focus keyword before saving.', 'error');
-    return;
+    return false;
   }
   if (!current.slug && (current.focus_keyword || current.title)) {
     current.slug = BlogLib.uniqueSlug(current.focus_keyword || current.title, otherSlugs());
@@ -960,24 +1046,24 @@ async function saveBlog(mode) {
   if (mode !== 'publish' && mode !== 'schedule' && current.status === 'scheduled' && current.scheduled_at) status = 'scheduled';
   if (mode === 'schedule' && current.status === 'published') {
     deps.showToast('This blog is already published. Update it instead.', 'error');
-    return;
+    return false;
   }
   if (status === 'scheduled') {
     const scheduled = current.scheduled_at ? new Date(current.scheduled_at) : null;
     if (!scheduled || Number.isNaN(scheduled.getTime()) || scheduled.getTime() <= Date.now()) {
       deps.showToast('Choose a future date and time before scheduling.', 'error');
-      return;
+      return false;
     }
   }
   if (status !== 'draft' && !analysis.publishOk) {
     deps.showToast('Fix the blocking checklist items before publishing or scheduling.', 'error');
     setTab('seo');
-    return;
+    return false;
   }
   if (current.status === 'published' && !analysis.publishOk) {
     deps.showToast('This published blog no longer passes the checklist. Fix it before saving.', 'error');
     setTab('seo');
-    return;
+    return false;
   }
 
   const now = new Date().toISOString();
@@ -1038,12 +1124,16 @@ async function saveBlog(mode) {
     clearDirty();
     renderEditor();
     await loadPosts({ silent: true });
-    if (mode === 'publish') deps.showToast(current.published_at && current.status === 'published' ? 'Blog published successfully.' : 'Changes saved.', 'success');
-    else if (mode === 'schedule') deps.showToast('Blog scheduled for ' + deps.formatDate(current.scheduled_at) + '.', 'success');
-    else deps.showToast(current.status === 'published' ? 'Published changes saved.' : 'Draft saved.', 'success');
+    if (!opts.silent) {
+      if (mode === 'publish') deps.showToast(current.published_at && current.status === 'published' ? 'Blog published successfully.' : 'Changes saved.', 'success');
+      else if (mode === 'schedule') deps.showToast('Blog scheduled for ' + deps.formatDate(current.scheduled_at) + '.', 'success');
+      else deps.showToast(current.status === 'published' ? 'Published changes saved.' : 'Draft saved.', 'success');
+    }
+    return true;
   } catch (err) {
     console.error('Save blog error:', err);
     deps.showToast(friendlyError(err), 'error');
+    return false;
   } finally {
     saveButton.textContent = oldText;
     refreshDerived();
@@ -1176,6 +1266,7 @@ function bindEvents() {
     refreshDerived();
   });
 
+  el.blogAutoBtn.addEventListener('click', () => runAutoGenerate(el.blogAutoBtn));
   el.blogOutlineBtn.addEventListener('click', () => runAi('outline', null, el.blogOutlineBtn));
   el.blogStepOutline.addEventListener('click', () => runAi('outline', null, el.blogStepOutline));
   el.blogWriteBtn.addEventListener('click', () => runAi('write', null, el.blogWriteBtn));
