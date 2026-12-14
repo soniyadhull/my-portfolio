@@ -14,7 +14,11 @@ const AI_API_URL = String(process.env.AI_API_URL || 'https://api.openai.com/v1/c
 const AI_MODEL = String(process.env.AI_MODEL || 'gpt-4o-mini').trim();
 const AI_JSON_MODE = String(process.env.AI_JSON_MODE || 'true').toLowerCase() !== 'false';
 const AI_REASONING_EFFORT = String(process.env.AI_REASONING_EFFORT || '').trim();
-const AI_TIMEOUT_MS = Number(process.env.AI_TIMEOUT_MS || 55000);
+const MAX_AI_TIMEOUT_MS = 55000;
+const AI_TIMEOUT_REQUESTED = Number(process.env.AI_TIMEOUT_MS || MAX_AI_TIMEOUT_MS);
+const AI_TIMEOUT_MS = Number.isFinite(AI_TIMEOUT_REQUESTED) && AI_TIMEOUT_REQUESTED > 0
+  ? Math.min(AI_TIMEOUT_REQUESTED, MAX_AI_TIMEOUT_MS)
+  : MAX_AI_TIMEOUT_MS;
 const MAX_CONTENT_CHARS = 16000;
 
 const FIELD_SCHEMAS = {
@@ -284,10 +288,13 @@ async function callAi(system, user, maxTokens, meta) {
       logAiFailure('network', err, Object.assign({}, details, {
         model: AI_MODEL,
         host: safeHost(AI_API_URL),
+        timeoutMs: AI_TIMEOUT_MS,
         elapsedMs
       }));
       if (err && err.name === 'AbortError') {
-        throw httpError(504, 'The AI provider did not respond in time. Try again or use a faster model.');
+        const timeout = httpError(504, 'The AI provider did not respond in time. Try again or use a faster model.');
+        timeout.code = 'AI_TIMEOUT';
+        throw timeout;
       }
       throw httpError(502, 'Could not reach the AI provider. Check AI_API_URL and your network, then try again.');
     }
@@ -404,7 +411,7 @@ function logTitleFailure(action, field, titles, check, result) {
   });
 }
 
-function titleCorrectionPrompt(previous, check) {
+function titleCorrectionPrompt(previous, check, focusKeyword) {
   const list = Array.isArray(previous) && previous.length
     ? previous.map((title, index) => {
       const text = normalizeTitle(title);
@@ -412,28 +419,30 @@ function titleCorrectionPrompt(previous, check) {
     }).join('\n')
     : '(missing)';
   return [
+    'TASK: Correct only the title options for an existing blog JSON response.',
     'CORRECTION REQUIRED:',
     'The previous JSON failed title validation: ' + check.reason,
+    'Focus keyword: ' + (cleanString(focusKeyword, 100) || 'the supplied focus keyword'),
     'Previous titles:',
     list,
     '',
-    'Return the complete JSON object again. Keep every other field, but replace the "titles" field with exactly 3 distinct, non-empty title options.',
-    'Each title must be 40-65 characters after trimming, include the exact focus keyword, and avoid clickbait or false claims.',
-    'Do not return more or fewer than 3 titles, and do not reuse an invalid or duplicate title.'
+    'Return ONLY JSON in this shape: {"titles":["title 1","title 2","title 3"]}',
+    'Each title must be 40-65 characters after trimming, distinct, non-empty, include the exact focus keyword, and avoid clickbait or false claims.',
+    'Do not rewrite, repeat or return any other fields.'
   ].join('\n');
 }
 
-async function callAiWithTitleRetry(system, prompt, maxTokens, meta) {
-  let result = await callAi(system, prompt, maxTokens, meta);
+async function callAiWithTitleRetry(system, prompt, maxTokens, meta, focusKeyword) {
+  const result = await callAi(system, prompt, maxTokens, meta);
   let check = checkTitles(result && result.titles);
   if (check.ok) return result;
 
   logTitleFailure(meta && meta.action, meta && meta.field, result && result.titles, check, result);
-  const correction = titleCorrectionPrompt(result && result.titles, check);
-  result = await callAi(system, prompt + '\n\n' + correction, maxTokens, Object.assign({}, meta || {}, {
+  const correction = titleCorrectionPrompt(result && result.titles, check, focusKeyword);
+  const titleResult = await callAi(system, correction, 600, Object.assign({}, meta || {}, {
     retry: 'title-validation'
   }));
-  check = checkTitles(result && result.titles);
+  check = checkTitles(titleResult && titleResult.titles);
   if (!check.ok) {
     const error = httpError(502, 'The AI did not return 3 valid title options after retrying. Please try again.');
     error.validation = check;
@@ -619,7 +628,7 @@ module.exports = async function handler(req, res) {
         return sendJson(res, 400, { error: 'Add 3 to 5 real experience notes before generating an outline.' });
       }
       const posts = await getPublishedPosts();
-      const result = await callAiWithTitleRetry(systemPrompt(), outlinePrompt(context, posts), 1800, { action });
+      const result = await callAiWithTitleRetry(systemPrompt(), outlinePrompt(context, posts), 1800, { action }, blog.focus_keyword);
       return sendJson(res, 200, { ok: true, data: enforceActions(action, result) });
     }
 
@@ -636,7 +645,7 @@ module.exports = async function handler(req, res) {
 
     if (action === 'seo') {
       const posts = await getPublishedPosts();
-      const result = await callAiWithTitleRetry(systemPrompt(), seoPrompt(context, posts), 1800, { action });
+      const result = await callAiWithTitleRetry(systemPrompt(), seoPrompt(context, posts), 1800, { action }, blog.focus_keyword);
       return sendJson(res, 200, { ok: true, data: enforceActions(action, result) });
     }
 
@@ -651,7 +660,7 @@ module.exports = async function handler(req, res) {
       }
       const posts = await getPublishedPosts();
       const result = field === 'title'
-        ? await callAiWithTitleRetry(systemPrompt(), fieldPrompt(field, context, posts), 1400, { action, field })
+        ? await callAiWithTitleRetry(systemPrompt(), fieldPrompt(field, context, posts), 1400, { action, field }, blog.focus_keyword)
         : await callAi(systemPrompt(), fieldPrompt(field, context, posts), field === 'content_md' ? 5000 : 1400, { action, field });
       return sendJson(res, 200, { ok: true, data: enforceActions(action, result, field) });
     }
@@ -666,6 +675,8 @@ module.exports = async function handler(req, res) {
       : (status === 504
         ? 'A backend request timed out. Please try again.'
         : 'The blog AI ran into a problem. Please try again.');
-    return sendJson(res, status, { error: message });
+    const payload = { error: message };
+    if (err && err.code) payload.code = err.code;
+    return sendJson(res, status, payload);
   }
 };

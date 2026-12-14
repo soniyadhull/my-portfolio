@@ -192,6 +192,7 @@ test('maps an AI timeout to 504 instead of a generic 500 (MOCK AI)', async (t) =
   }));
   const result = await call({ action: 'outline', blog: BLOG });
   assert.equal(result.status, 504);
+  assert.equal(result.data.code, 'AI_TIMEOUT');
   assert.match(result.data.error, /did not respond in time/);
 });
 
@@ -219,24 +220,31 @@ test('accepts Gemini text-part content and trims title whitespace (MOCK AI)', as
   assert.deepEqual(result.data.data.titles, VALID_TITLES);
 });
 
-test('retries once with a correction prompt when titles fail length validation (MOCK AI)', async (t) => {
+test('retries titles with a compact correction prompt and preserves the outline (MOCK AI)', async (t) => {
   let calls = 0;
   const prompts = [];
+  const maxTokens = [];
   startMock(t, (target, options) => {
     calls += 1;
     const body = JSON.parse(options.body);
     prompts.push(body.messages[body.messages.length - 1].content);
-    const titles = calls === 1
-      ? ['Too short', VALID_TITLES[1], VALID_TITLES[2]]
-      : VALID_TITLES;
-    return chatResponse(JSON.stringify(outlineResult(titles)));
+    maxTokens.push(body.max_tokens);
+    if (calls === 1) {
+      return chatResponse(JSON.stringify(outlineResult(['Too short', VALID_TITLES[1], VALID_TITLES[2]])));
+    }
+    return chatResponse(JSON.stringify({ titles: VALID_TITLES }));
   });
   const result = await call({ action: 'outline', blog: BLOG });
   assert.equal(result.status, 200);
   assert.equal(calls, 2);
   assert.match(prompts[1], /CORRECTION REQUIRED/);
-  assert.match(prompts[1], /40-65 characters/);
+  assert.match(prompts[1], /Return ONLY JSON/);
+  assert.doesNotMatch(prompts[1], /TASK: Create a blog outline/);
+  assert.doesNotMatch(prompts[1], /BLOG DATA:/);
+  assert.equal(maxTokens[1], 600);
   assert.deepEqual(result.data.data.titles, VALID_TITLES);
+  assert.deepEqual(result.data.data.outline, outlineResult().outline);
+  assert.equal(result.data.data.slug, outlineResult().slug);
 });
 
 test('does not accept titles that are still invalid after one retry (MOCK AI)', async (t) => {

@@ -236,6 +236,8 @@
   background: var(--danger);
   box-shadow: 0 0 0 4px rgba(248, 113, 113, .12);
 }
+.blog-auto-retry { margin: -6px 0 16px; }
+.blog-auto-retry[hidden] { display: none; }
 
 .blog-ai-steps { display: grid; gap: 8px; }
 .blog-ai-step {

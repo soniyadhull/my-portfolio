@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Outfit:wght@400;500;600;700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="/admin.css?v=6" />
-<link rel="stylesheet" href="/blog-admin.css?v=4" />
+<link rel="stylesheet" href="/blog-admin.css?v=5" />
 </head>
 <body>
 
@@ -956,6 +956,7 @@
                     </div>
                   </div>
                   <div class="blog-auto-progress" id="blogAutoProgress" role="status" aria-live="polite" hidden></div>
+                  <button type="button" class="btn btn--outline btn--sm blog-auto-retry" id="blogAutoRetryBtn" hidden>Retry</button>
                   <div class="blog-title-options" id="blogTitleOptions" hidden>
                     <p class="blog-mini-label">AI title options — click one to use it</p>
                     <div id="blogTitleOptionsList"></div>
@@ -1249,6 +1250,7 @@
 </div>
 
 <script src="/blog-lib.js"></script>
+<script src="/blog-ai-retry.js"></script>
 <script type="module" src="/admin.js"></script>
 </body>
 </html>

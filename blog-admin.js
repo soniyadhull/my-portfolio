@@ -6,6 +6,7 @@ let current = null;
 let initialized = false;
 let dirty = false;
 let aiBusy = false;
+let autoRetry = null;
 let activeTab = 'write';
 let coverValidationId = 0;
 const el = {};
@@ -27,7 +28,7 @@ function cacheDom() {
     'blogCoverPlaceholder', 'blogImageAlt', 'blogImageAltSeo', 'blogImageNote', 'blogTitleOptions', 'blogTagSuggestions',
     'blogTitleOptionsList', 'blogTitle', 'blogTitleCount', 'blogSlug', 'blogSlugState', 'blogCanonical',
     'blogOutline', 'blogOutlineState', 'blogOutlineBtn', 'blogApproveOutlineBtn', 'blogContent',
-    'blogWordInfo', 'blogWriteBtn', 'blogAutoBtn', 'blogAutoProgress', 'blogRegenContentBtn', 'blogFillSeoBtn', 'blogFillSeoBtn2',
+    'blogWordInfo', 'blogWriteBtn', 'blogAutoBtn', 'blogAutoProgress', 'blogAutoRetryBtn', 'blogRegenContentBtn', 'blogFillSeoBtn', 'blogFillSeoBtn2',
     'blogCheckBtnSide', 'blogStepOutline', 'blogStepWrite', 'blogScoreBadge', 'blogScoreBadge2',
     'blogScoreBar', 'blogScoreBar2', 'blogChecklist', 'blogPublishHint', 'blogFacts', 'blogFactsChecked',
     'blogFactsCheckedSeo', 'blogMetaTitle', 'blogMetaTitleCount', 'blogMetaDescription',
@@ -165,6 +166,24 @@ function friendlyError(err) {
   return message;
 }
 
+function hideAutoRetry() {
+  autoRetry = null;
+  if (!el.blogAutoRetryBtn) return;
+  el.blogAutoRetryBtn.hidden = true;
+  el.blogAutoRetryBtn.disabled = aiBusy;
+}
+
+function setAutoRetry(stage) {
+  if (!el.blogAutoRetryBtn || (stage !== 'outline' && stage !== 'write')) {
+    hideAutoRetry();
+    return;
+  }
+  autoRetry = { stage };
+  el.blogAutoRetryBtn.hidden = false;
+  el.blogAutoRetryBtn.textContent = stage === 'outline' ? 'Retry Outline' : 'Retry Full Blog';
+  el.blogAutoRetryBtn.disabled = aiBusy;
+}
+
 function setAutoProgress(message, state) {
   if (!el.blogAutoProgress) return;
   const text = String(message || '').trim();
@@ -172,6 +191,7 @@ function setAutoProgress(message, state) {
   el.blogAutoProgress.textContent = text;
   el.blogAutoProgress.classList.toggle('is-success', state === 'success');
   el.blogAutoProgress.classList.toggle('is-error', state === 'error');
+  if (!text) hideAutoRetry();
 }
 
 function setAiBusy(value) {
@@ -183,6 +203,7 @@ function setAiBusy(value) {
     if (button) button.disabled = value || (button === el.blogWriteBtn && !(current && current.outline_approved));
   });
   $$('[data-regen-field]', el.blogEditor).forEach((button) => { button.disabled = value; });
+  if (el.blogAutoRetryBtn) el.blogAutoRetryBtn.disabled = value || !autoRetry;
   refreshDerived();
 }
 
@@ -799,7 +820,7 @@ function applyField(field, data) {
   }
 }
 
-async function fetchAi(action, field) {
+async function fetchAiOnce(action, field) {
   const sessionResult = await client.auth.getSession();
   const session = sessionResult && sessionResult.data ? sessionResult.data.session : null;
   if (!session || !session.access_token) throw new Error('Your session expired. Please sign in again.');
@@ -820,8 +841,22 @@ async function fetchAi(action, field) {
   });
   let payload = null;
   try { payload = await response.json(); } catch (err) { payload = null; }
-  if (!response.ok) throw new Error(payload && payload.error ? payload.error : 'The AI request failed. Please try again.');
+  if (!response.ok) {
+    const error = new Error(payload && payload.error ? payload.error : 'The AI request failed. Please try again.');
+    error.status = response.status;
+    if (payload && payload.code) error.code = payload.code;
+    throw error;
+  }
   return payload && payload.data ? payload.data : {};
+}
+
+async function fetchAi(action, field, options) {
+  const opts = options || {};
+  if (!window.BlogAiRetry) return fetchAiOnce(action, field);
+  return window.BlogAiRetry.retryOnce(() => fetchAiOnce(action, field), {
+    delayMs: 500,
+    onRetry: opts.onRetry
+  });
 }
 
 async function runAi(action, field, sourceButton) {
@@ -848,7 +883,9 @@ async function runAi(action, field, sourceButton) {
   setAiBusy(true);
   if (sourceButton) sourceButton.classList.add('is-loading');
   try {
-    const data = await fetchAi(action, field);
+    const data = await fetchAi(action, field, {
+      onRetry: () => deps.showToast('The AI request timed out. Retrying once…', 'info')
+    });
     if (action === 'outline') {
       applyOutline(data);
       deps.showToast('Outline generated. Review it, then click Approve Outline.', 'success');
@@ -893,25 +930,35 @@ async function runAutoGenerate(sourceButton) {
     deps.showConfirm('Replace this draft with a new auto-generated article?', () => autoGenerateNow(sourceButton));
     return;
   }
-  await autoGenerateNow(sourceButton);
+  const hasOutline = String(current.outline_text || '').trim() || (Array.isArray(current.outline) && current.outline.length);
+  const stage = current.outline_approved && hasOutline ? 'write' : 'outline';
+  await autoGenerateNow(sourceButton, { stage });
 }
 
-async function autoGenerateNow(sourceButton) {
+async function autoGenerateNow(sourceButton, options) {
   if (aiBusy || !current) return;
-  let stage = 'outline';
+  const opts = options || {};
+  let stage = opts.stage === 'write' ? 'write' : 'outline';
   clearNotices();
-  setAutoProgress('Generating a title, outline, slug and SEO fields…');
+  hideAutoRetry();
+  setAutoProgress(stage === 'write' ? 'Retrying the full article from the approved outline…' : 'Generating a title, outline, slug and SEO fields…');
   setAiBusy(true);
   if (sourceButton) sourceButton.classList.add('is-loading');
   try {
-    const outlineData = await fetchAi('outline');
-    applyOutline(outlineData, { replace: true });
-    current.outline_approved = true;
-    markDirty();
-    renderEditor();
-    setAutoProgress('Outline ready. Writing the full article now…');
+    if (stage === 'outline') {
+      const outlineData = await fetchAi('outline', null, {
+        onRetry: () => setAutoProgress('The AI outline request timed out. Retrying once…')
+      });
+      applyOutline(outlineData, { replace: true });
+      current.outline_approved = true;
+      markDirty();
+      renderEditor();
+      setAutoProgress('Outline ready. Writing the full article now…');
+    }
     stage = 'write';
-    const writeData = await fetchAi('write');
+    const writeData = await fetchAi('write', null, {
+      onRetry: () => setAutoProgress('The AI writing request timed out. Retrying once…')
+    });
     applyWrite(writeData);
     current.status = 'draft';
     current.scheduled_at = null;
@@ -922,9 +969,11 @@ async function autoGenerateNow(sourceButton) {
     stage = 'save';
     const saved = await saveBlog('save', { fromAuto: true, silent: true });
     if (!saved) {
+      hideAutoRetry();
       setAutoProgress('The article was generated but could not be saved as a draft. Review it and click Save Draft to retry.', 'error');
       return;
     }
+    hideAutoRetry();
     setAutoProgress('Auto draft saved. Review, edit and verify every fact before publishing.', 'success');
     deps.showToast('Auto Blog draft generated and saved. Review it before publishing.', 'success');
   } catch (err) {
@@ -933,6 +982,7 @@ async function autoGenerateNow(sourceButton) {
     const prefix = stage === 'write'
       ? 'The outline is ready, but writing the full article failed. '
       : stage === 'save' ? 'Saving the auto draft failed. ' : 'Auto generate stopped. ';
+    setAutoRetry(stage);
     setAutoProgress(prefix + message, 'error');
     deps.showToast(message, 'error');
   } finally {
@@ -1267,6 +1317,12 @@ function bindEvents() {
   });
 
   el.blogAutoBtn.addEventListener('click', () => runAutoGenerate(el.blogAutoBtn));
+  if (el.blogAutoRetryBtn) {
+    el.blogAutoRetryBtn.addEventListener('click', () => {
+      if (!autoRetry || aiBusy) return;
+      autoGenerateNow(el.blogAutoRetryBtn, { stage: autoRetry.stage });
+    });
+  }
   el.blogOutlineBtn.addEventListener('click', () => runAi('outline', null, el.blogOutlineBtn));
   el.blogStepOutline.addEventListener('click', () => runAi('outline', null, el.blogStepOutline));
   el.blogWriteBtn.addEventListener('click', () => runAi('write', null, el.blogWriteBtn));
